@@ -12,9 +12,20 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 - [ ] **5. Updates page and search all of winget.** What's out of date, update the picked ones, skip a version (UniGetUI-style); search the whole winget list, not only the catalog.
 - [ ] **6. Copy as winget script, and an offline Forge kit.** A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
 
-## 0.4 and later
-- [ ] **Clean uninstall** (Revo Uninstaller-style, our own): uninstall with winget, then find leftovers (folders, registry keys, shortcuts) and move them to a quarantine folder instead of deleting them, so even this has an undo. Revo itself stays available in the catalog; its code can't be part of Forge.
-- [ ] **Hand-over report** for business PCs.
+## 0.4: Clean uninstall (our own, Revo-style)
+Written from scratch (D-001). Revo Uninstaller's licence forbids reverse engineering, so its code is never opened or copied; we learn from what it *does*, from public Windows documentation, and from Bulk Crap Uninstaller's open-source code (Apache 2.0, legal to read).
+- [ ] **Pick an installed program** from Windows' own uninstall list (machine and user, 64- and 32-bit) and winget's list.
+- [ ] **Uninstall** with the program's own quiet uninstaller or winget; restore point first if asked.
+- [ ] **Leftover scan**, every find rated like the settings (safe, care, expert, with a reason): its install folder, matching folders in Program Files, ProgramData and AppData, Start menu and desktop shortcuts, its registry keys under Software\<publisher>, services and scheduled tasks it left. Only safe finds are pre-ticked.
+- [ ] **14-day rollback (owner's idea):** files move to `C:\ProgramData\BadcoolForge\Quarantine\<date> <program>`, registry keys are exported to a .reg file before they're removed. One click puts everything back. On day 15, the next Forge start deletes the quarantine for good. Before that the app shows the date and the space held, and offers **Delete now**. No hidden background task.
+- [ ] **Hard safety rules:** never Windows, System32, WinSxS, shared Microsoft or Common Files folders, other programs' folders, files in use, or network paths. Reinstall stays possible through winget.
+
+## Also next
+- [ ] **Unattended mode for IT:** `BadcoolForgeSetup.exe --loadout office.forge.json --run --yes` sets up a PC with no clicks and writes a report.
+- [ ] **Hand-over report** for business PCs (what was installed, what was changed, what still needs a person).
 - [ ] **Ctrl+K command bar.**
-- [ ] **Code signing** (owner's decision and cost).
+- [ ] **No winget on the PC?** Offer to install it (Microsoft's App Installer) instead of stopping.
+- [ ] **Greek and other languages**, light theme, screen-reader labels.
+- [ ] **Code signing** (owner's decision and cost; removes the SmartScreen warning, protects updates).
 - [ ] **A run by hand on Windows 11** before `main`.
+- [ ] **Doctor** (its own app, from the ClientSetup plan D-029): diagnose and repair, sharing Forge's look and undo journal.
