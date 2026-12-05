@@ -78,7 +78,7 @@
         </Grid.ColumnDefinitions>
         <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
           <StackPanel>
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
           </StackPanel>
         </CheckBox>
@@ -101,7 +101,7 @@
         </Grid.ColumnDefinitions>
         <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
           <StackPanel>
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
             <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
           </StackPanel>
@@ -313,16 +313,12 @@
         <!-- 3. Windows settings (personal mode only) -->
         <DockPanel x:Name="TweaksPanel" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button x:Name="TweaksRecommendedButton" Content="Recommended" Click="OnTweaksRecommended" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0" />
-                <Button x:Name="UndoAllButton" Content="Undo all Forge changes" Click="OnUndoAll" Style="{StaticResource GhostButton}" Padding="10,4" />
-              </StackPanel>
-              <StackPanel>
-                <TextBlock Text="Windows settings" Style="{StaticResource H1}" />
-                <TextBlock x:Name="TweaksSub" Style="{StaticResource Sub}" />
-              </StackPanel>
-            </DockPanel>
+            <TextBlock Text="Windows settings" Style="{StaticResource H1}" />
+            <TextBlock x:Name="TweaksSub" Style="{StaticResource Sub}" Margin="0,2,0,0" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Button x:Name="TweaksRecommendedButton" Content="Recommended" Click="OnTweaksRecommended" Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,6,0" />
+              <Button x:Name="UndoAllButton" Content="Undo all Forge changes" Click="OnUndoAll" Style="{StaticResource GhostButton}" Padding="12,6" />
+            </StackPanel>
             <TextBlock x:Name="AccountNote" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,8" />
           </StackPanel>
           <Grid>
@@ -366,7 +362,7 @@
             <Path x:Name="DoneMark" Data="M 0,9 L 7,16 L 22,0" Stroke="{StaticResource EmberFg}" StrokeThickness="3.2"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
           </Grid>
-          <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" FontSize="26" />
+          <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" FontSize="26" TextWrapping="Wrap" />
           <TextBlock x:Name="DoneText" Style="{StaticResource Sub}" Margin="0,6,0,16" />
           <WrapPanel>
             <Button Content="Copy summary" Click="OnCopySummary" Margin="0,0,8,8" />

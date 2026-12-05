@@ -14,4 +14,5 @@ First public version. **Built and self-tested on Linux; the window has not run o
 - Forged look: molten-metal accent (gradient buttons, ticks, progress bar, current step), anvil mark, BADCOOL FORGE label, molten line under the PC strip, faint forge glow, icons on the mode cards, a finish medallion. Wording: Run is now Forge it, the run step says Forging..., a clean finish says Forged.
 - Fixed: the app count under Choose apps no longer wraps under the Recommended and None buttons (they moved next to the search box).
 - Fixed: after a test run the rail kept showing the old Done result on the review screen; long setting names cut off their App/Setting label.
+- Fixed: the test-run finish title was cut off; Recommended and Undo all squeezed the Windows settings title; long app and setting names ran under their badges.
 - One-file build: about 60 MB, .NET and the catalog built in, nothing to install first (D-010).
