@@ -1,0 +1,151 @@
+using System.Text.Json;
+
+namespace BadcoolForge.Setup.Core;
+
+/// <summary>Who the PC is for. Chosen on the first screen.</summary>
+public enum SetupMode
+{
+    /// <summary>A company PC: business apps, licence warnings, no Windows tweaks.</summary>
+    Business,
+
+    /// <summary>Someone's own PC: personal apps plus privacy and cleanup settings.</summary>
+    Personal,
+}
+
+public static class ModeKeys
+{
+    public const string Business = "business";
+    public const string Personal = "personal";
+
+    public static string Of(SetupMode mode) => mode == SetupMode.Business ? Business : Personal;
+}
+
+/// <summary>Licence values used in the catalog.</summary>
+public static class Licences
+{
+    public const string Free = "free";
+    public const string PersonalOnly = "personal-only";
+    public const string Paid = "paid";
+    public const string Depends = "depends";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { Free, PersonalOnly, Paid, Depends };
+
+    /// <summary>Short label for the list. Empty for free apps (no badge needed).</summary>
+    public static string Label(string licence) => licence switch
+    {
+        PersonalOnly => "Free at home only",
+        Paid => "Paid licence",
+        Depends => "Free tier, limits",
+        _ => "",
+    };
+
+    /// <summary>True when a business should look at the licence before installing.</summary>
+    public static bool NeedsBusinessCheck(string licence) => licence != Free;
+}
+
+public sealed record AppEntry(
+    string Id,
+    string Name,
+    string Winget,
+    string Category,
+    IReadOnlyList<string> Modes,
+    IReadOnlyList<string> Recommended,
+    string Licence,
+    string About)
+{
+    public bool ShownIn(SetupMode mode) => Modes.Contains(ModeKeys.Of(mode));
+
+    public bool RecommendedFor(SetupMode mode) => Recommended.Contains(ModeKeys.Of(mode));
+}
+
+public sealed record AppCatalog(int Schema, string? About, IReadOnlyList<AppEntry> Apps)
+{
+    public static AppCatalog Parse(string json) =>
+        JsonSerializer.Deserialize<AppCatalog>(json, Json.Options)
+        ?? throw new InvalidDataException("The app catalog is empty.");
+
+    public static AppCatalog Load(string path) => Parse(File.ReadAllText(path));
+
+    public IReadOnlyList<AppEntry> ForMode(SetupMode mode) => Apps.Where(a => a.ShownIn(mode)).ToList();
+
+    /// <summary>Structure problems. The winget IDs themselves are checked by tools/check_catalog.py.</summary>
+    public IReadOnlyList<string> Validate()
+    {
+        var problems = new List<string>();
+        if (Schema != 1)
+        {
+            problems.Add($"Unknown catalog schema {Schema}.");
+        }
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenWinget = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var app in Apps)
+        {
+            var who = string.IsNullOrWhiteSpace(app.Id) ? "(no id)" : app.Id;
+            if (!seen.Add(app.Id ?? ""))
+            {
+                problems.Add($"{who}: duplicate id.");
+            }
+
+            if (!seenWinget.Add(app.Winget ?? ""))
+            {
+                problems.Add($"{who}: winget ID {app.Winget} is listed twice.");
+            }
+
+            if (string.IsNullOrWhiteSpace(app.Name) || string.IsNullOrWhiteSpace(app.Category) || string.IsNullOrWhiteSpace(app.About))
+            {
+                problems.Add($"{who}: name, category and about are required.");
+            }
+
+            if (!Ids.IsWingetId(app.Winget))
+            {
+                problems.Add($"{who}: '{app.Winget}' doesn't look like a winget ID.");
+            }
+
+            if (!Licences.All.Contains(app.Licence ?? ""))
+            {
+                problems.Add($"{who}: unknown licence '{app.Licence}'.");
+            }
+
+            var modes = app.Modes ?? [];
+            if (modes.Count == 0 || modes.Any(m => m is not (ModeKeys.Business or ModeKeys.Personal)))
+            {
+                problems.Add($"{who}: modes must be business and/or personal.");
+            }
+
+            if ((app.Recommended ?? []).Any(r => !modes.Contains(r)))
+            {
+                problems.Add($"{who}: recommended for a mode it isn't shown in.");
+            }
+
+            if (app.Licence == Licences.PersonalOnly && (app.Recommended ?? []).Contains(ModeKeys.Business))
+            {
+                problems.Add($"{who}: a personal-only licence can't be recommended for business.");
+            }
+        }
+
+        return problems;
+    }
+}
+
+internal static class Ids
+{
+    /// <summary>Publisher.Package, letters, digits and . - + _ only. Arguments are passed as an array, never through a shell.</summary>
+    public static bool IsWingetId(string? id) =>
+        !string.IsNullOrEmpty(id)
+        && id.Contains('.')
+        && !id.StartsWith('.')
+        && !id.EndsWith('.')
+        && id.All(c => char.IsLetterOrDigit(c) || c is '.' or '-' or '+' or '_');
+}
+
+internal static class Json
+{
+    public static readonly JsonSerializerOptions Options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+        WriteIndented = true,
+    };
+}

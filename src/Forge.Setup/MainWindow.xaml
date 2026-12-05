@@ -1,0 +1,403 @@
+<Window x:Class="BadcoolForge.Setup.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:BadcoolForge.Setup"
+        Title="Badcool Forge Setup"
+        Width="1220" Height="800" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Loaded="OnLoaded" Closing="OnClosing"
+        PreviewKeyDown="OnPreviewKeyDown" PreviewTextInput="OnPreviewTextInput">
+
+  <Window.Resources>
+    <!-- Step rail: number dot, title, live subtitle -->
+    <DataTemplate x:Key="StepTemplate" DataType="{x:Type local:StepItem}">
+      <Button Click="OnStepClick" Tag="{Binding}" IsEnabled="{Binding IsReachable}" Focusable="False">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="2,0,0,0" Padding="16,9">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
+              </Trigger>
+              <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{StaticResource Hover}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Ember}" />
+              </DataTrigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.55" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border x:Name="Dot" Width="22" Height="22" CornerRadius="11" BorderThickness="1" Margin="0,1,11,0" VerticalAlignment="Top"
+                  BorderBrush="{StaticResource LineStrong}" Background="{StaticResource Field}">
+            <TextBlock x:Name="Num" Text="{Binding Number}" FontSize="11" Foreground="{StaticResource Muted}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+          <StackPanel Grid.Column="1">
+            <TextBlock x:Name="StepTitle" Text="{Binding Title}" Foreground="{StaticResource Muted}" />
+            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource Caption}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Grid>
+      </Button>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsDone}" Value="True">
+          <Setter TargetName="Dot" Property="Background" Value="{StaticResource OkBg}" />
+          <Setter TargetName="Dot" Property="BorderBrush" Value="#2E4A38" />
+          <Setter TargetName="Num" Property="Text" Value="&#x2713;" />
+          <Setter TargetName="Num" Property="Foreground" Value="{StaticResource OkFg}" />
+          <Setter TargetName="StepTitle" Property="Foreground" Value="{StaticResource Fg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+          <Setter TargetName="Dot" Property="Background" Value="{StaticResource EmberBg}" />
+          <Setter TargetName="Dot" Property="BorderBrush" Value="{StaticResource Ember}" />
+          <Setter TargetName="Num" Property="Foreground" Value="{StaticResource Ember}" />
+          <Setter TargetName="StepTitle" Property="Foreground" Value="{StaticResource Fg}" />
+          <Setter TargetName="StepTitle" Property="FontWeight" Value="SemiBold" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="AppTemplate" DataType="{x:Type local:AppItem}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
+          </StackPanel>
+        </CheckBox>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Border Style="{StaticResource WarnBadge}" Visibility="{Binding HasLicenceLabel, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding LicenceLabel}" />
+          </Border>
+          <Border Style="{StaticResource OkBadge}" Visibility="{Binding IsInstalled, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Installed" />
+          </Border>
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="TweakTemplate" DataType="{x:Type local:TweakItem}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
+            <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+          </StackPanel>
+        </CheckBox>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Border Style="{StaticResource OkBadge}" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding StatusText}" />
+          </Border>
+          <Button Content="Undo" Margin="8,0,0,0" Padding="10,2" FontSize="12" Click="OnUndoTweak" Tag="{Binding}"
+                  Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="PlanTemplate" DataType="{x:Type local:PlanRow}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="112" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <Border x:Name="StateBadge" Style="{StaticResource Badge}" HorizontalAlignment="Left" Margin="0,1,0,0">
+          <TextBlock Text="{Binding StateText}" />
+        </Border>
+        <StackPanel Grid.Column="1">
+          <TextBlock>
+            <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+            <Run Text="  " />
+            <Run Text="{Binding KindLabel, Mode=OneWay}" Foreground="{StaticResource Dim}" FontSize="11.5" />
+          </TextBlock>
+          <TextBlock Text="{Binding Detail}" Style="{StaticResource Sub}" />
+        </StackPanel>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding State}" Value="Running">
+          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource RunBg}" />
+          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource RunFg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="Done">
+          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource OkBg}" />
+          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource OkFg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="AlreadyThere">
+          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource OkFg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="WouldRun">
+          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource EmberBg}" />
+          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource Ember}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="Failed">
+          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource BadBg}" />
+          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource BadFg}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="GroupHeader">
+      <TextBlock Text="{Binding Name}" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="10,14,0,4" />
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- PC strip: who this PC is, at a glance -->
+    <Border Grid.Row="0" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,12">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,26,0">
+          <Rectangle Width="11" Height="11" Fill="{StaticResource Ember}" RenderTransformOrigin="0.5,0.5" Margin="2,0,12,0">
+            <Rectangle.RenderTransform>
+              <RotateTransform Angle="45" />
+            </Rectangle.RenderTransform>
+          </Rectangle>
+          <StackPanel>
+            <TextBlock Text="Forge Setup" FontWeight="SemiBold" />
+            <TextBlock Text="Badcool Forge" Style="{StaticResource Caption}" />
+          </StackPanel>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock x:Name="PcName" FontFamily="{StaticResource Mono}" FontSize="19" Text="PC" />
+          <TextBlock x:Name="PcDetails" Style="{StaticResource Caption}" />
+        </StackPanel>
+        <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+          <Border x:Name="ModeChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed">
+            <TextBlock x:Name="ModeChipText" Foreground="{StaticResource Ember}" />
+          </Border>
+          <Border x:Name="WingetChip" Style="{StaticResource StripChip}">
+            <TextBlock x:Name="WingetChipText" Text="winget: checking" />
+          </Border>
+          <Border Style="{StaticResource StripChip}">
+            <TextBlock x:Name="DiskChipText" />
+          </Border>
+          <Border x:Name="TestChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed">
+            <TextBlock Text="Test mode" Foreground="{StaticResource Ember}" />
+          </Border>
+        </WrapPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="230" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="310" />
+      </Grid.ColumnDefinitions>
+
+      <!-- Wizard rail -->
+      <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="18,12" />
+          <ItemsControl x:Name="StepRail" ItemTemplate="{StaticResource StepTemplate}" Margin="0,14,0,0" Focusable="False" />
+        </DockPanel>
+      </Border>
+
+      <Grid Grid.Column="1" Margin="26,20,18,10">
+
+        <!-- 1. Who it's for -->
+        <StackPanel x:Name="ModePanel">
+          <TextBlock Text="Who is this PC for?" Style="{StaticResource H1}" />
+          <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,18"
+                     Text="This decides which apps are suggested and whether Windows settings can be changed. You can come back and switch." />
+          <UniformGrid Columns="2">
+            <RadioButton x:Name="BusinessCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="0,0,8,0" Checked="OnModeChecked">
+              <StackPanel>
+                <TextBlock Text="Business PC" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
+                           Text="A company or school PC. Business apps, with a warning on any app a company must pay for. Windows settings, OneDrive and Microsoft 365 stay the way IT set them." />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press B" />
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="PersonalCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="8,0,0,0" Checked="OnModeChecked">
+              <StackPanel>
+                <TextBlock Text="Personal PC" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
+                           Text="Your own PC at home. Personal apps and games, plus privacy and cleanup settings. Every setting Forge changes can be undone exactly." />
+                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press P" />
+              </StackPanel>
+            </RadioButton>
+          </UniformGrid>
+        </StackPanel>
+
+        <!-- 2. Apps -->
+        <DockPanel x:Name="AppsPanel" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Recommended" Click="OnSelectRecommended" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0" />
+                <Button Content="None" Click="OnSelectNone" Style="{StaticResource GhostButton}" Padding="10,4" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+                <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" />
+              </StackPanel>
+            </DockPanel>
+            <Grid Margin="0,14,0,10">
+              <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" />
+              <TextBlock Text="Search apps    / or Ctrl+F" IsHitTestVisible="False" Foreground="{StaticResource Dim}" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Text.IsEmpty, ElementName=SearchBox}" Value="True">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+            <ItemsControl x:Name="CategoryChips" Focusable="False">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type local:CategoryChip}">
+                  <RadioButton Style="{StaticResource Chip}" GroupName="category" Content="{Binding Name}"
+                               IsChecked="{Binding IsChecked}" Checked="OnCategoryChecked" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <ListBox x:Name="AppList" ItemTemplate="{StaticResource AppTemplate}" PreviewKeyDown="OnListKeyDown"
+                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.GroupStyle>
+              <GroupStyle HeaderTemplate="{StaticResource GroupHeader}" />
+            </ListBox.GroupStyle>
+          </ListBox>
+        </DockPanel>
+
+        <!-- 3. Windows settings (personal mode only) -->
+        <DockPanel x:Name="TweaksPanel" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="TweaksRecommendedButton" Content="Recommended" Click="OnTweaksRecommended" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0" />
+                <Button x:Name="UndoAllButton" Content="Undo all Forge changes" Click="OnUndoAll" Style="{StaticResource GhostButton}" Padding="10,4" />
+              </StackPanel>
+              <StackPanel>
+                <TextBlock Text="Windows settings" Style="{StaticResource H1}" />
+                <TextBlock x:Name="TweaksSub" Style="{StaticResource Sub}" />
+              </StackPanel>
+            </DockPanel>
+            <TextBlock x:Name="AccountNote" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,8" />
+          </StackPanel>
+          <Grid>
+            <ListBox x:Name="TweakList" ItemTemplate="{StaticResource TweakTemplate}" PreviewKeyDown="OnListKeyDown"
+                     VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel">
+              <ListBox.GroupStyle>
+                <GroupStyle HeaderTemplate="{StaticResource GroupHeader}" />
+              </ListBox.GroupStyle>
+            </ListBox>
+            <Border x:Name="BusinessNoTweaks" Visibility="Collapsed" VerticalAlignment="Top" Background="{StaticResource Panel}"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="20">
+              <StackPanel>
+                <TextBlock Text="Nothing to change on a business PC" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
+                           Text="Company PCs follow the policies their IT sets. Forge Setup doesn't debloat them, doesn't touch OneDrive or Microsoft 365, and doesn't change privacy settings. Press Enter to go on." />
+              </StackPanel>
+            </Border>
+          </Grid>
+        </DockPanel>
+
+        <!-- 4. Review and run -->
+        <DockPanel x:Name="RunPanel" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Review and run" Style="{StaticResource H1}" />
+            <TextBlock x:Name="RunSub" Style="{StaticResource Sub}" Margin="0,4,0,12" />
+            <CheckBox x:Name="TestModeBox" Checked="OnTestModeChanged" Unchecked="OnTestModeChanged" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Test mode" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Text="Shows exactly what would happen. Installs nothing and changes nothing." />
+              </StackPanel>
+            </CheckBox>
+            <ProgressBar x:Name="RunProgress" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,10" />
+          </StackPanel>
+          <ListBox x:Name="PlanList" ItemTemplate="{StaticResource PlanTemplate}" VirtualizingPanel.ScrollUnit="Pixel" />
+        </DockPanel>
+
+        <!-- 5. Done -->
+        <StackPanel x:Name="DonePanel" Visibility="Collapsed">
+          <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" />
+          <TextBlock x:Name="DoneText" Style="{StaticResource Sub}" Margin="0,6,0,16" />
+          <WrapPanel>
+            <Button Content="Copy summary" Click="OnCopySummary" Margin="0,0,8,8" />
+            <Button Content="Open log folder" Click="OnOpenLogs" Margin="0,0,8,8" />
+            <Button Content="Start over" Click="OnStartOver" Margin="0,0,8,8" />
+          </WrapPanel>
+          <TextBlock x:Name="ExplorerNote" Style="{StaticResource Sub}" Margin="0,10,0,0" Visibility="Collapsed"
+                     Text="Some settings show after you sign out and back in." />
+        </StackPanel>
+      </Grid>
+
+      <!-- Activity log -->
+      <Border Grid.Column="2" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Text="Activity" Style="{StaticResource Caption}" Margin="14,14,0,6" />
+          <ListBox x:Name="LogList" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="#9AA1AB" Margin="4,0,0,8"
+                   Focusable="False" VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                      <ContentPresenter Margin="10,1,6,1" />
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+    </Grid>
+
+    <!-- Bottom bar -->
+    <Border Grid.Row="2" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,10">
+      <DockPanel>
+        <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="Back" Click="OnBack" />
+        <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Next" Click="OnNext" />
+        <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0"
+                   Text="Enter  next      Alt+Left  back      Space  tick      /  search" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

@@ -1,0 +1,44 @@
+# Decisions
+
+Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bottom. Add the next D-number in the same commit as the change it explains.
+
+### D-001 · Fresh code, nothing copied (2026-12-05)
+- **Decision:** everything in this repo is written new for Badcool Forge. No code or text comes from the owner's earlier work tool (built for an employer, whose permission is not in hand) or from other projects such as Chris Titus Tech's WinUtil (MIT). Other tools are used only as ideas: what people need, not how they did it.
+- **Why:** clean ownership. Ideas can't be owned; code and wording can. Copying nothing also means no third-party notices are needed.
+- **How to keep it:** when a feature is inspired by another tool, write it from Microsoft's documentation and our own tests, without the other code open.
+
+### D-002 · Licence: FSL-1.1-ALv2 (2026-12-05)
+- **Decision:** the Functional Source License 1.1 with Apache 2.0 as the future licence. The code is public and free to use, except to build a competing product; each version becomes Apache 2.0 two years after its release.
+- **Why:** the owner wants the repo public (so people can see how long Forge has existed) and wants to earn a living from Forge later. MIT can't be taken back once released; FSL keeps the door open to paid team features while staying readable and honest about it.
+- **Revisit when:** contributors ask for a different licence, or the paid edition's shape is clear.
+
+### D-003 · C# on .NET 10 with WPF (2026-12-05)
+- **Decision:** C#, .NET 10 (long-term support until November 2028), WPF window. Logic lives in `Forge.Core` (no Windows-only code), the window and Windows-only parts in `Forge.Setup`.
+- **Why:** C# is Microsoft's own language for Windows apps: native windows, direct registry and process access, and the official winget library later if needed. Rust's Windows desktop windows are immature and it is much harder to learn; Java needs its own runtime and looks foreign on Windows. .NET 8 was not used because its support ended in November 2026.
+- **Consequence:** the app needs the .NET 10 Desktop Runtime (free, via winget). A self-contained build is possible later at about 150 MB.
+
+### D-004 · Business or Personal first; settings only on personal PCs (2026-12-05)
+- **Decision:** the first screen asks who the PC is for. Business mode shows business apps with licence warnings and never changes Windows settings. Personal mode adds personal apps, games and the Windows settings step.
+- **Why:** the owner's point: company PCs live in Microsoft's world (OneDrive, Microsoft 365, IT's policies), so debloat and tracker tweaks are of no use there and can break support. Home users are the ones who want them.
+- **Enforced:** the tweak catalog is refused if any tweak lists business mode (self-test).
+
+### D-005 · Our own catalog, checked against winget, with a licence flag (2026-12-05)
+- **Decision:** `catalog/apps.json` is written by us: our own one-line descriptions, categories, recommended sets per mode, and a licence flag (free, personal-only, paid, depends). Every winget ID is checked against Microsoft's winget index with `tools/check_catalog.py` before release. Apps not in the winget community source (RustDesk, FortiClient VPN, NVIDIA app on 2026-12-05) are left out rather than guessed.
+- **Why:** a wrong ID installs the wrong thing or nothing. The licence flag is something businesses need and other free tools don't show.
+
+### D-006 · Every setting can be undone exactly; only safe registry areas (2026-12-05)
+- **Decision:** before a setting is written, the old value (or its absence) is saved in `undo-journal.json`. Undo restores exactly that, and the first saved state wins if a setting is applied twice. A failed write rolls back what was already written. Values of an unexpected type are never touched. Tweaks may only write under `SOFTWARE\Policies\Microsoft\...` (documented policies, machine or user) and a short list of known Explorer, Start and language keys for the current user.
+- **Why:** tools that "debloat" with no way back are the main reason people fear them. Exact undo is a feature competitors don't offer.
+- **Known limit:** per-user settings go to the account running Forge Setup. If a standard user elevates with a different admin account, those settings land on the admin account; the window shows which account it is.
+
+### D-007 · Local only (2026-12-05)
+- **Decision:** Forge writes only to local disks: logs and the journal in `C:\ProgramData\BadcoolForge\Setup`. Every file write goes through `LocalPath.Require`, which refuses network and relative paths and any drive that isn't fixed or removable.
+- **Why:** carried over as a principle from the owner's earlier tool: a setup tool should never be able to damage a server.
+
+### D-008 · Public commits use the Badcool-Dev name (2026-12-05)
+- **Decision:** commits in this public repo are authored as `Badcool-Dev` with GitHub's noreply email, not the owner's real name.
+- **Why:** privacy. The owner can change this before any push if they want their name on it.
+
+### D-009 · Stop never kills an installer (2026-12-05)
+- **Decision:** Stop takes effect between items. A running winget install always finishes.
+- **Why:** killing an installer halfway can leave an app broken and hard to remove.
