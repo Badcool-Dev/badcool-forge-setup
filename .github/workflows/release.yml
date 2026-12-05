@@ -1,0 +1,68 @@
+# Publishes a GitHub release when a version tag is pushed (D-012).
+#   vX.Y.0  -> a normal release (the in-app updater offers it)
+#   vX.Y.Z  -> Z > 0: a pre-release (test builds; the updater never offers these)
+# The tag must match <Version> in src/Forge.Setup/Forge.Setup.csproj.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tag must match the app version
+        id: ver
+        run: |
+          $tag = '${{ github.ref_name }}'
+          if ($tag -notmatch '^v(\d+)\.(\d+)\.(\d+)$') { throw "Tag $tag isn't vX.Y.Z" }
+          $patch = [int]$Matches[3]
+          $version = $tag.Substring(1)
+          [xml]$proj = Get-Content src/Forge.Setup/Forge.Setup.csproj
+          $inProj = ($proj.Project.PropertyGroup | Where-Object Version | Select-Object -First 1).Version
+          if ($inProj -ne $version) { throw "Tag $tag but Forge.Setup.csproj says $inProj" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "prerelease=$([bool]($patch -gt 0))".ToLower() >> $env:GITHUB_OUTPUT
+
+      - name: Self-tests
+        run: dotnet run --project tests/Forge.Tests -c Release
+
+      - name: Build the one-file exe
+        run: dotnet publish src/Forge.Setup -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/release
+
+      - name: Checksum and notes
+        run: |
+          $hash = (Get-FileHash dist/release/BadcoolForgeSetup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  BadcoolForgeSetup.exe" | Out-File -Encoding ascii dist/release/SHA256SUMS.txt
+          $lines = Get-Content CHANGELOG.md
+          $start = ($lines | Select-String -Pattern "^## ${{ steps.ver.outputs.version }}\b" | Select-Object -First 1).LineNumber
+          $notes = @()
+          if ($start) {
+            foreach ($l in $lines[$start..($lines.Count - 1)]) { if ($l -match '^## ') { break }; $notes += $l }
+          }
+          $body = @(
+            "Badcool Forge Setup ${{ steps.ver.outputs.version }}. One file, nothing to install first; it asks for administrator rights.",
+            "",
+            "The exe isn't code-signed yet, so Windows may say ""Windows protected your PC"". Check the SHA-256 first: ``Get-FileHash .\BadcoolForgeSetup.exe``",
+            "",
+            "**SHA-256:** ``$hash``",
+            "",
+            "### Changes"
+          ) + $notes
+          $body | Out-File -Encoding utf8 dist/notes.md
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $flags = @()
+          if ('${{ steps.ver.outputs.prerelease }}' -eq 'true') { $flags += '--prerelease' }
+          gh release create '${{ github.ref_name }}' dist/release/BadcoolForgeSetup.exe dist/release/SHA256SUMS.txt `
+            --title 'Forge Setup ${{ steps.ver.outputs.version }}' --notes-file dist/notes.md @flags
