@@ -52,6 +52,8 @@ internal static class SelfCheck
             await w.Ready;
             Check("Window opened, catalog loaded and checked", true);
             Check("winget works", w.WingetOk);
+            Check("Update check ran without crashing", w.UpdateCheckAnswered is not null,
+                w.UpdateCheckAnswered == true ? $"GitHub answered; offered: {w.OfferedUpdate?.Tag ?? "nothing newer"}" : "offline or rate-limited");
 
             // ---- business mode: screens only
             w.ChooseMode(SetupMode.Business);
@@ -73,6 +75,12 @@ internal static class SelfCheck
             w.Show(MainWindow.StepApps);
             w.PickOnly(Apps, Settings);
             await Shot(w, folder, "06-personal-apps");
+
+            var loadoutFile = Path.Combine(folder, "selfcheck.forge.json");
+            Check("Loadout saved", w.SaveLoadoutTo(loadoutFile) && File.Exists(loadoutFile));
+            w.PickOnly([], []);
+            Check("Loadout loaded back", w.LoadLoadoutFrom(loadoutFile)
+                && w.AppItems.Count(a => a.IsChecked) == Apps.Length && w.TweakItems.Count(t => t.IsChecked) == Settings.Length);
             Check("Personal mode shows games", w.AppItems.Any(a => a.Category == "Gaming"));
             w.Show(MainWindow.StepSettings);
             await Shot(w, folder, "07-personal-settings");
@@ -88,8 +96,15 @@ internal static class SelfCheck
             w.SetTestMode(false);
             w.Show(MainWindow.StepRun);
             await Shot(w, folder, "09-real-review");
-            await w.RunPlanAsync();
+            Check("Plan starts with a restore point when settings are picked", w.PlanRows.FirstOrDefault()?.Item.Kind == PlanItem.Restore);
+            var running = w.RunPlanAsync();
+            await Task.Delay(3500);
+            await Shot(w, folder, "10a-heating");
+            await running;
             await Shot(w, folder, "10-real-done");
+            var restoreRow = w.PlanRows.FirstOrDefault(r => r.Item.Kind == PlanItem.Restore);
+            Check("Restore point handled without failing the run", restoreRow?.State is ItemState.Done or ItemState.Skipped,
+                $"{restoreRow?.StateText}: {restoreRow?.Detail}");
 
             var installed = await w.InstalledAppsAsync();
             foreach (var id in Apps)
