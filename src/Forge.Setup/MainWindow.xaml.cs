@@ -689,7 +689,15 @@ public partial class MainWindow : Window
                 : "Restore point made.");
         }
 
-        return (false, text.Length > 0 ? (text.Length > 220 ? text[..220] + "..." : text) : $"PowerShell returned {code}.");
+        // PowerShell errors carry a code excerpt after "At line:"; keep only the sentence a person needs.
+        var cut = text.IndexOf("At line:", StringComparison.Ordinal);
+        if (cut > 0)
+        {
+            text = text[..cut];
+        }
+
+        text = text.Replace("Checkpoint-Computer :", "", StringComparison.Ordinal).Trim();
+        return (false, text.Length > 0 ? (text.Length > 160 ? text[..160] + "..." : text) : $"PowerShell returned {code}.");
     }
 
     private void OnTestModeChanged(object sender, RoutedEventArgs e)
