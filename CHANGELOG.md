@@ -11,4 +11,6 @@ First public version. **Built and self-tested on Linux; the window has not run o
 - 65 self-tests (`tests/Forge.Tests`), `tools/check_catalog.py`.
 - Licence FSL-1.1-ALv2. Decisions D-001 to D-010.
 - Self-check: `BadcoolForgeSetup.exe --selfcheck <folder>` drives the real window, screenshots every screen in both modes, does a real run (3 apps, 3 settings), checks them, undoes the settings and writes report.md. GitHub Actions runs it on a fresh Windows Server 2025 machine on every push (D-011).
+- Forged look: molten-metal accent (gradient buttons, ticks, progress bar, current step), anvil mark, BADCOOL FORGE label, molten line under the PC strip, faint forge glow, icons on the mode cards, a finish medallion. Wording: Run is now Forge it, the run step says Forging..., a clean finish says Forged.
+- Fixed: the app count under Choose apps no longer wraps under the Recommended and None buttons (they moved next to the search box).
 - One-file build: about 60 MB, .NET and the catalog built in, nothing to install first (D-010).

@@ -530,7 +530,7 @@ public partial class MainWindow : Window
         RunProgress.Maximum = Math.Max(1, plan.Count);
         RunSub.Text = plan.Count == 0
             ? "Nothing is selected. Go back and tick some apps or settings."
-            : $"{pickedApps.Count} app(s) to install, then {pickedTweaks.Count} setting(s) to change, in this order. Stop takes effect between items, never in the middle of an install.";
+            : $"{pickedApps.Count} app(s) to install, then {pickedTweaks.Count} setting(s) to change, in this order. Stop takes effect between items, never in the middle of an install. Press Forge it when ready.";
         if (!wingetOk && pickedApps.Count > 0)
         {
             RunSub.Text += " winget isn't working on this PC, so apps can't be installed.";
@@ -602,14 +602,19 @@ public partial class MainWindow : Window
     private void ShowDone(RunSummary s)
     {
         lastSummary = s;
+        // The medallion: molten when forged clean, an empty ring for a test run, red when something failed.
+        DoneMedal.Fill = (Brush)FindResource(testMode ? "Field" : s.Failed == 0 ? "Molten" : "BadBg");
+        DoneMedal.Stroke = (Brush)FindResource(testMode ? "Ember" : s.Failed == 0 ? "Ember" : "BadFg");
+        DoneMedal.StrokeThickness = 1.5;
+        DoneMark.Stroke = (Brush)FindResource(testMode ? "Ember" : s.Failed == 0 ? "EmberFg" : "BadFg");
         if (testMode)
         {
-            DoneTitle.Text = "Test finished. Nothing was changed.";
-            DoneText.Text = $"{s.WouldRun} item(s) would run, {s.AlreadyThere} already set. Untick Test mode and run again to do it for real.";
+            DoneTitle.Text = "Test run finished. Nothing was changed.";
+            DoneText.Text = $"{s.WouldRun} item(s) would run, {s.AlreadyThere} already set. Untick Test mode and press Forge it to do it for real.";
         }
         else
         {
-            DoneTitle.Text = s.Failed == 0 ? "All done" : "Done, with problems";
+            DoneTitle.Text = s.Failed == 0 ? "Forged." : "Forged, with problems";
             DoneText.Text = $"{s.Done} done, {s.AlreadyThere} already there, {s.Failed} failed, {s.Skipped} skipped. Failed items show their winget code in the activity log.";
         }
 
@@ -819,7 +824,7 @@ public partial class MainWindow : Window
             SetupMode.Personal => $"{tweaks.Count(t => t.IsChecked)} selected",
             _ => "Personal PCs only",
         };
-        steps[RunStep].Subtitle = running ? "Running..." : testMode ? "Test mode on" : "Installs and changes";
+        steps[RunStep].Subtitle = running ? "Forging..." : testMode ? "Test mode on" : "Installs and changes";
         steps[DoneStep].Subtitle = lastSummary is { } r
             ? (testMode ? $"{r.WouldRun} would run" : $"{r.Done} done, {r.Failed} failed")
             : "";
@@ -838,7 +843,7 @@ public partial class MainWindow : Window
         NextButton.Content = step switch
         {
             RunStep when running => "Stop",
-            RunStep => testMode ? "Run test" : "Run",
+            RunStep => testMode ? "Test run" : "Forge it",
             DoneStep => "Close",
             _ => "Next",
         };

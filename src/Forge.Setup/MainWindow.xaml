@@ -59,9 +59,11 @@
           <Setter TargetName="StepTitle" Property="Foreground" Value="{StaticResource Fg}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-          <Setter TargetName="Dot" Property="Background" Value="{StaticResource EmberBg}" />
+          <Setter TargetName="Dot" Property="Background" Value="{StaticResource Molten}" />
           <Setter TargetName="Dot" Property="BorderBrush" Value="{StaticResource Ember}" />
-          <Setter TargetName="Num" Property="Foreground" Value="{StaticResource Ember}" />
+          <Setter TargetName="Dot" Property="Effect" Value="{StaticResource EmberGlowSmall}" />
+          <Setter TargetName="Num" Property="Foreground" Value="{StaticResource EmberFg}" />
+          <Setter TargetName="Num" Property="FontWeight" Value="Bold" />
           <Setter TargetName="StepTitle" Property="Foreground" Value="{StaticResource Fg}" />
           <Setter TargetName="StepTitle" Property="FontWeight" Value="SemiBold" />
         </DataTrigger>
@@ -167,8 +169,11 @@
       <RowDefinition Height="Auto" />
     </Grid.RowDefinitions>
 
+    <!-- Forge glow: faint heat behind the work area -->
+    <Rectangle Grid.Row="1" Fill="{StaticResource ForgeGlow}" IsHitTestVisible="False" />
+
     <!-- PC strip: who this PC is, at a glance -->
-    <Border Grid.Row="0" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="18,12">
+    <Border Grid.Row="0" Background="{StaticResource Rail}" Padding="18,12">
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -176,14 +181,13 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,26,0">
-          <Rectangle Width="11" Height="11" Fill="{StaticResource Ember}" RenderTransformOrigin="0.5,0.5" Margin="2,0,12,0">
-            <Rectangle.RenderTransform>
-              <RotateTransform Angle="45" />
-            </Rectangle.RenderTransform>
-          </Rectangle>
-          <StackPanel>
-            <TextBlock Text="Forge Setup" FontWeight="SemiBold" />
-            <TextBlock Text="Badcool Forge" Style="{StaticResource Caption}" />
+          <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource EmberBg}" BorderBrush="{StaticResource EmberLine}"
+                  BorderThickness="1" Margin="0,0,12,0" Effect="{StaticResource EmberGlowSmall}">
+            <Path Data="{StaticResource AnvilGeometry}" Fill="{StaticResource Molten}" Stretch="Uniform" Width="20" Height="14" />
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Forge Setup" FontWeight="SemiBold" FontSize="14" />
+            <TextBlock Text="BADCOOL FORGE" Style="{StaticResource Caption}" FontSize="10" Foreground="{StaticResource Ember}" />
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
@@ -206,6 +210,7 @@
         </WrapPanel>
       </Grid>
     </Border>
+    <Rectangle Grid.Row="0" Height="1.5" VerticalAlignment="Bottom" Fill="{StaticResource MoltenLine}" IsHitTestVisible="False" />
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
@@ -232,7 +237,10 @@
           <UniformGrid Columns="2">
             <RadioButton x:Name="BusinessCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="0,0,8,0" Checked="OnModeChecked">
               <StackPanel>
-                <TextBlock Text="Business PC" FontSize="16" FontWeight="SemiBold" />
+                <Path Data="{StaticResource BuildingGeometry}" Stroke="{StaticResource Ember}" StrokeThickness="1.6" Width="30" Height="30"
+                      Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,14" StrokeLineJoin="Round" />
+                <TextBlock Text="Business PC" FontSize="17" FontWeight="SemiBold" />
+                <TextBlock Text="Forged for the IT bench" Style="{StaticResource Caption}" Foreground="{StaticResource Ember}" Margin="0,2,0,0" />
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
                            Text="A company or school PC. Business apps, with a warning on any app a company must pay for. Windows settings, OneDrive and Microsoft 365 stay the way IT set them." />
                 <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press B" />
@@ -240,7 +248,10 @@
             </RadioButton>
             <RadioButton x:Name="PersonalCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="8,0,0,0" Checked="OnModeChecked">
               <StackPanel>
-                <TextBlock Text="Personal PC" FontSize="16" FontWeight="SemiBold" />
+                <Path Data="{StaticResource HomeGeometry}" Stroke="{StaticResource Ember}" StrokeThickness="1.6" Width="30" Height="30"
+                      Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,14" StrokeLineJoin="Round" />
+                <TextBlock Text="Personal PC" FontSize="17" FontWeight="SemiBold" />
+                <TextBlock Text="Forged for your own rig" Style="{StaticResource Caption}" Foreground="{StaticResource Ember}" Margin="0,2,0,0" />
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
                            Text="Your own PC at home. Personal apps and games, plus privacy and cleanup settings. Every setting Forge changes can be undone exactly." />
                 <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press P" />
@@ -252,17 +263,17 @@
         <!-- 2. Apps -->
         <DockPanel x:Name="AppsPanel" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Recommended" Click="OnSelectRecommended" Style="{StaticResource GhostButton}" Padding="10,4" Margin="0,0,6,0" />
-                <Button Content="None" Click="OnSelectNone" Style="{StaticResource GhostButton}" Padding="10,4" />
-              </StackPanel>
-              <StackPanel>
-                <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
-                <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" />
-              </StackPanel>
-            </DockPanel>
+            <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+            <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" Margin="0,2,0,0" />
             <Grid Margin="0,14,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                <Button Content="Recommended" Click="OnSelectRecommended" Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,6,0" />
+                <Button Content="None" Click="OnSelectNone" Style="{StaticResource GhostButton}" Padding="12,6" />
+              </StackPanel>
               <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" />
               <TextBlock Text="Search apps    / or Ctrl+F" IsHitTestVisible="False" Foreground="{StaticResource Dim}" Margin="10,0,0,0" VerticalAlignment="Center">
                 <TextBlock.Style>
@@ -350,7 +361,12 @@
 
         <!-- 5. Done -->
         <StackPanel x:Name="DonePanel" Visibility="Collapsed">
-          <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" />
+          <Grid HorizontalAlignment="Left" Margin="0,6,0,18">
+            <Ellipse x:Name="DoneMedal" Width="72" Height="72" Fill="{StaticResource Molten}" Effect="{StaticResource EmberGlow}" />
+            <Path x:Name="DoneMark" Data="M 0,9 L 7,16 L 22,0" Stroke="{StaticResource EmberFg}" StrokeThickness="3.2"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Grid>
+          <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" FontSize="26" />
           <TextBlock x:Name="DoneText" Style="{StaticResource Sub}" Margin="0,6,0,16" />
           <WrapPanel>
             <Button Content="Copy summary" Click="OnCopySummary" Margin="0,0,8,8" />
