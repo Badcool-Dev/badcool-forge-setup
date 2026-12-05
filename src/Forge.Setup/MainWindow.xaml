@@ -94,6 +94,11 @@
           </Grid>
         </CheckBox>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Border Style="{StaticResource EmberBadge}" Visibility="{Binding IsUpdate, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding UpdateLabel}" />
+          </Border>
+          <Button Content="Skip" Margin="6,0,0,0" Padding="9,1" FontSize="11.5" Click="OnSkipUpdate" Tag="{Binding}"
+                  Visibility="{Binding IsUpdate, Converter={StaticResource BoolToVis}}" ToolTip="Don't show this version again" />
           <Border Style="{StaticResource Badge}" Visibility="{Binding IsStore, Converter={StaticResource BoolToVis}}"
                   ToolTip="Installed from the Microsoft Store">
             <TextBlock Text="Store" />
@@ -411,17 +416,19 @@
         <!-- 2. Apps -->
         <DockPanel x:Name="AppsPanel" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top">
-            <DockPanel>
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Content="Load loadout" Click="OnLoadLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,0"
-                        ToolTip="Pick apps and settings from a .forge.json file" />
-                <Button Content="Save loadout" Click="OnSaveLoadout" Style="{StaticResource GhostButton}" Padding="12,5"
-                        ToolTip="Save these picks to a .forge.json file to reuse or share" />
-              </StackPanel>
-              <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
-            </DockPanel>
+            <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
             <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" Margin="0,2,0,0" />
-            <Grid Margin="0,14,0,10">
+            <WrapPanel Margin="0,10,0,0">
+              <Button x:Name="UpdatesButton" Content="Check for updates" Click="OnCheckUpdates" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
+                      ToolTip="List apps on this PC that have a newer version" />
+              <Button Content="Copy as script" Click="OnCopyScript" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
+                      ToolTip="Copy the ticked apps as a winget PowerShell script" />
+              <Button Content="Load loadout" Click="OnLoadLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
+                      ToolTip="Pick apps and settings from a .forge.json file" />
+              <Button Content="Save loadout" Click="OnSaveLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
+                      ToolTip="Save these picks to a .forge.json file to reuse or share" />
+            </WrapPanel>
+            <Grid Margin="0,8,0,6">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -444,6 +451,8 @@
                 </TextBlock.Style>
               </TextBlock>
             </Grid>
+            <Button x:Name="SearchAllButton" Visibility="Collapsed" Click="OnSearchAll" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
+                    Padding="12,5" Margin="0,0,0,8" Foreground="{StaticResource Ember}" />
             <ItemsControl x:Name="CategoryChips" Focusable="False">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>

@@ -389,7 +389,11 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- apps
 
-    private void OnSearchChanged(object sender, TextChangedEventArgs e) => appsView?.Refresh();
+    private void OnSearchChanged(object sender, TextChangedEventArgs e)
+    {
+        appsView?.Refresh();
+        OnSearchTextChanged();
+    }
 
     private void OnCategoryChecked(object sender, RoutedEventArgs e)
     {
@@ -594,9 +598,20 @@ public partial class MainWindow : Window
         foreach (var item in SetupRunner.Plan(pickedApps, pickedTweaks, CurrentExtras(changesWindows)))
         {
             var row = new PlanRow(item);
-            if (item.Kind == PlanItem.App && apps.FirstOrDefault(a => a.Entry.Id == item.Id) is { IsInstalled: true })
+            if (item.Kind == PlanItem.App && apps.FirstOrDefault(a => a.Entry.Id == item.Id) is { } picked)
             {
-                row.Detail = "Already installed. winget checks for a newer version.";
+                if (picked.Entry.IsUpdate)
+                {
+                    row.Detail = $"Update {picked.UpdateLabel}.";
+                }
+                else if (picked.IsInstalled)
+                {
+                    row.Detail = "Already installed. winget checks for a newer version.";
+                }
+                else if (picked.Entry.Licence == Licences.Unknown)
+                {
+                    row.Detail = "Found on winget, not reviewed by Forge.";
+                }
             }
 
             plan.Add(row);
@@ -1038,6 +1053,13 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.Enter)
         {
+            if (inText && Keyboard.Modifiers == ModifierKeys.Control)
+            {
+                e.Handled = true;
+                await SearchAllAsync(SearchBox.Text);
+                return;
+            }
+
             if (inText)
             {
                 FocusList(AppList);

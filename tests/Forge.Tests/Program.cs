@@ -409,6 +409,65 @@ journalWithRemoved.Save(tmpJ);
 Check("Removed apps survive in the undo journal", UndoJournal.Load(tmpJ).RemovedApps.Single().Store == "9WZDNCRFHVFW");
 File.Delete(tmpJ);
 
+// ---------- search all of winget, updates, copy as script (roadmap steps 5 and 6) ----------
+var searchOut = "   - \r   \\ \r" + """
+Name                Id                          Version  Match              Source
+----------------------------------------------------------------------------------
+Visual Studio Code  Microsoft.VisualStudioCode  1.96.0   Moniker: vscode    winget
+VSCodium            VSCodium.VSCodium           1.95.3   Tag: vscode        winget
+Very Long Name App  Some.Publisher.VeryLongPac…  2.0                         winget
+""";
+var found = Winget.Packages(searchOut);
+Check("winget search table is read", found.Count == 2 && found[0].Id == "Microsoft.VisualStudioCode" && found[1].Name == "VSCodium", string.Join(",", found.Select(f => f.Id)));
+Check("A cut-off ID (ends in …) is dropped, never guessed", found.All(f => !f.Id.EndsWith('…')));
+var upgradeOut = """
+Name               Id                Version   Available  Source
+-----------------------------------------------------------------
+Mozilla Firefox    Mozilla.Firefox   133.0     134.0.1    winget
+7-Zip              7zip.7zip         23.01     24.09      winget
+2 upgrades available.
+""";
+var ups = Winget.Packages(upgradeOut);
+Check("winget upgrade table is read with versions", ups.Count == 2 && ups[0].Available == "134.0.1" && ups[1].Version == "23.01");
+Check("Nothing is read from output without a table", Winget.Packages("No installed package found matching input criteria.").Count == 0);
+Check("Search is one argument, never shell text", Winget.SearchArgs("visual studio code")[1] == "visual studio code");
+var tooShort = false;
+try
+{
+    Winget.SearchArgs("a");
+}
+catch (ArgumentException)
+{
+    tooShort = true;
+}
+
+Check("A one-letter search is refused", tooShort);
+Check("Update uses winget upgrade", Winget.UpgradeArgs("Mozilla.Firefox").Take(4).SequenceEqual(new[] { "upgrade", "--id", "Mozilla.Firefox", "--exact" }));
+var upd = AppEntry.ForUpdate("Mozilla Firefox", "Mozilla.Firefox", "133.0", "134.0.1");
+var updProc = new FakeProcesses();
+await new SetupRunner(updProc, new TweakEngine(new FakeRegistry()), _ => { }).RunAsync([upd], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
+Check("An update row runs winget upgrade, not install", updProc.Calls.Single().Args[0] == "upgrade");
+Check("Update rows carry no licence badge", Licences.Label(upd.Licence) == "" && !Licences.NeedsBusinessCheck(upd.Licence));
+var srch = AppEntry.FromSearch("VSCodium", "VSCodium.VSCodium");
+Check("Search results are marked not reviewed", Licences.Label(srch.Licence) == "Not reviewed by Forge");
+Check("The catalog file can't use the not-reviewed licence", AppCatalog.Parse("""{ "schema": 1, "apps": [ { "id": "x", "name": "X", "winget": "A.B", "category": "C", "modes": ["personal"], "recommended": [], "licence": "unknown", "about": "a" } ] }""").Validate().Any(p => p.Contains("licence")));
+var script = Scripts.ToPowerShell([apps.Apps.First(a => a.Id == "7zip"), apps.Apps.First(a => a.Id == "whatsapp"), upd], [tweaks.Tweaks[0]], "Forge Setup test", DateTimeOffset.Now);
+Check("Script installs winget apps", script.Contains("@{ Verb = 'install'; Id = '7zip.7zip'; Source = 'winget' }"));
+Check("Script installs Store apps from msstore", script.Contains("Id = '9NKSQGP7F2NH'; Source = 'msstore'"));
+Check("Script upgrades update rows", script.Contains("@{ Verb = 'upgrade'; Id = 'Mozilla.Firefox'"));
+Check("Script lists settings as comments only", script.Contains("#   " + tweaks.Tweaks[0].Name) && !script.Contains("reg add"));
+var evil = false;
+try
+{
+    Scripts.ToPowerShell([new AppEntry("e", "E", "A.B'; Remove-Item C:\\ -Recurse; '", "C", ["personal"], [], "free", "a")], [], "t", DateTimeOffset.Now);
+}
+catch (ArgumentException)
+{
+    evil = true;
+}
+
+Check("A quote in an ID can't break out of the script", evil);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

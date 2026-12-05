@@ -65,6 +65,9 @@ public sealed class ForgeStats
 
     public Dictionary<string, int> Shortcuts { get; init; } = [];
 
+    /// <summary>Update versions you chose to skip: winget ID to version (roadmap step 5).</summary>
+    public Dictionary<string, string> SkippedUpdates { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>A shortcut counts as learned after three uses; its hint then fades from the bottom bar.</summary>
     public const int LearnedAfter = 3;
 

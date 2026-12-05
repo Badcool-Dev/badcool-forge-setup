@@ -59,7 +59,7 @@ public partial class MainWindow
         var name = Path.GetFileName(path);
         name = name.EndsWith(Loadout.Extension, StringComparison.OrdinalIgnoreCase) ? name[..^Loadout.Extension.Length] : Path.GetFileNameWithoutExtension(name);
         var loadout = Loadout.Create(name, m,
-            apps.Where(a => a.IsChecked).Select(a => a.Entry.Id),
+            apps.Where(a => a.IsChecked && !a.Entry.Id.Contains(':')).Select(a => a.Entry.Id),
             tweaks.Where(t => t.IsChecked).Select(t => t.Entry.Id),
             "Forge Setup " + Version);
         try

@@ -138,7 +138,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 continue;
             }
 
-            var args = Winget.InstallArgs(app);
+            var args = app.IsUpdate ? Winget.UpgradeArgs(app.Winget) : Winget.InstallArgs(app);
             if (testMode)
             {
                 would++;
@@ -146,7 +146,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 continue;
             }
 
-            Report(item, ItemState.Running, "Installing with winget...");
+            Report(item, ItemState.Running, app.IsUpdate ? $"Updating to {app.UpdateTo} with winget..." : "Installing with winget...");
             int code;
             try
             {
@@ -170,7 +170,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             if (code == 0)
             {
                 done++;
-                Report(item, ItemState.Done, "Installed.");
+                Report(item, ItemState.Done, app.IsUpdate ? $"Updated to {app.UpdateTo}." : "Installed.");
                 continue;
             }
 

@@ -95,6 +95,11 @@ public sealed class AppItem(AppEntry entry) : Observable
     /// <summary>Installed from the Microsoft Store (through winget's msstore source).</summary>
     public bool IsStore => entry.IsStore;
 
+    public bool IsUpdate => entry.IsUpdate;
+
+    /// <summary>"133.0 → 134.0.1" on update rows.</summary>
+    public string UpdateLabel => entry.IsUpdate ? "\u2192 " + entry.UpdateTo : "";
+
     public bool IsChecked { get => isChecked; set => Set(ref isChecked, value); }
 
     public bool IsInstalled { get => isInstalled; set => Set(ref isInstalled, value); }

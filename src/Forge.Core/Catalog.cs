@@ -28,6 +28,12 @@ public static class Licences
     public const string Paid = "paid";
     public const string Depends = "depends";
 
+    /// <summary>Found by searching winget: Forge hasn't checked its licence. Never allowed in the catalog file.</summary>
+    public const string Unknown = "unknown";
+
+    /// <summary>An update for an app already on the PC; no licence badge.</summary>
+    public const string Update = "update";
+
     public static readonly IReadOnlySet<string> All = new HashSet<string> { Free, PersonalOnly, Paid, Depends };
 
     /// <summary>Short label for the list. Empty for free apps (no badge needed).</summary>
@@ -36,11 +42,12 @@ public static class Licences
         PersonalOnly => "Free at home only",
         Paid => "Paid licence",
         Depends => "Free tier, limits",
+        Unknown => "Not reviewed by Forge",
         _ => "",
     };
 
     /// <summary>True when a business should look at the licence before installing.</summary>
-    public static bool NeedsBusinessCheck(string licence) => licence != Free;
+    public static bool NeedsBusinessCheck(string licence) => licence is not (Free or Update);
 }
 
 public sealed record AppEntry(
@@ -52,8 +59,20 @@ public sealed record AppEntry(
     IReadOnlyList<string> Recommended,
     string Licence,
     string About,
-    string? Source = null)
+    string? Source = null,
+    string? UpdateTo = null)
 {
+    /// <summary>An update row (roadmap step 5): Forge runs winget upgrade instead of install.</summary>
+    public bool IsUpdate => !string.IsNullOrEmpty(UpdateTo);
+
+    public static AppEntry FromSearch(string name, string id) =>
+        new("search:" + id, name, id, "Found on winget", [ModeKeys.Business, ModeKeys.Personal], [], Licences.Unknown,
+            "Found by searching winget. Forge hasn't reviewed this one: check the publisher before installing.");
+
+    public static AppEntry ForUpdate(string name, string id, string from, string to) =>
+        new("update:" + id, name, id, "Updates", [ModeKeys.Business, ModeKeys.Personal], [], Licences.Update,
+            $"Installed {from}, newer version {to} available.", null, to);
+
     public const string WingetSource = "winget";
     public const string StoreSource = "msstore";
 

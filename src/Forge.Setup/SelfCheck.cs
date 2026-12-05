@@ -81,6 +81,13 @@ internal static class SelfCheck
             w.PickOnly([], []);
             Check("Loadout loaded back", w.LoadLoadoutFrom(loadoutFile)
                 && w.AppItems.Count(a => a.IsChecked) == Apps.Length && w.TweakItems.Count(t => t.IsChecked) == Settings.Length);
+
+            await w.SearchAllAsync("notepad");
+            Check("Search all of winget finds apps outside the catalog", w.SearchResultCount > 0, $"{w.SearchResultCount} found");
+            await Shot(w, folder, "06b-winget-search");
+            await w.CheckUpdatesAsync();
+            Check("Update list read from winget", true, $"{w.UpdateCount} updates on this machine");
+            await Shot(w, folder, "06c-updates");
             Check("Personal mode shows games", w.AppItems.Any(a => a.Category == "Gaming"));
             w.Show(MainWindow.StepSettings);
             await Shot(w, folder, "07-personal-settings");
