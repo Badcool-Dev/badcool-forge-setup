@@ -3,6 +3,7 @@
 ## 0.2.0 - 2026-12-06 (on `dev`)
 - **In-app updates** (D-012): checks GitHub's releases at start, offers only newer MAJOR.MINOR versions (never test builds or pre-releases), downloads on your click, checks SHA-256, swaps and restarts.
 - **Loadouts** (D-013): Save and Load on the apps step, `--loadout file.forge.json` at start.
+- **Forged look and feel** (D-014): run rows heat up (cold steel, glowing, forged, red), finished items throw sparks, screens slide in, ticks squeeze when pressed, a clean run stamps the medallion with your time and personal best plus a short anvil note (switch in the bottom bar), steel initial tiles for apps, shortcut hints fade once learned, ember window border on Windows 11. All motion follows Windows' "Show animations".
 - **Run extras** (D-016): restore point first (personal PCs with settings picked), optional `winget upgrade --all`.
 
 ## 0.1.0 - 2026-12-05 (preview, on `dev`)

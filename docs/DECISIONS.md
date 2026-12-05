@@ -66,3 +66,13 @@ Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bo
 
 ### D-016 · Optional restore point and "update every other app" (2026-12-06)
 - **Decision:** two ticks on the run step. **Restore point** (personal mode, when settings are picked; on by default) asks Windows for one before anything changes; if Windows can't (System Restore off, one already made today), the run goes on, because every Forge setting has its own exact undo. **Update every other app** (off by default) runs `winget upgrade --all` after the installs.
+
+### D-014 · Delight, never manipulation (2026-12-06)
+- **Decision:** Forge feels good the way the best Apple apps do: every action answers right away, motion follows one rhythm, finished work is rewarded. Its own language is **metal heat**: run rows are billets, cold steel while waiting, glowing while working, forged (molten dot, ember edge) when done, red when failed. Finished items throw sparks; a clean real run stamps a molten medallion, says how long it took against your personal best, and rings a short anvil note (made in code, own switch in the bottom bar). Apps get steel tiles with their initials instead of third-party logos. Shortcut hints fade once you've used each one three times.
+- **Rules:** all motion follows Windows' "Show animations" setting; three speeds only (140, 220, 380 ms) and one ease-out curve. **No dark patterns:** no nags, no fake urgency, no streaks, no hidden costs, no tracking. Personal bests and shortcut counts stay in `stats.json` on the PC.
+- **Why:** the owner wants an app people love to use and come back to. Earned delight builds that; manipulation burns trust, which a tool that changes people's PCs can't afford.
+
+### D-015 · No Mica or custom title bar yet (2026-12-06)
+- **Decision:** keep Windows' own title bar, coloured to match (dark, caption #0E0F11, ember window border and light title text on Windows 11). No Mica backdrop and no hand-drawn title bar for now.
+- **Why:** with Forge's near-black theme, Mica barely shows. A hand-drawn title bar loses Windows 11's snap-layout menu and window behaviours unless a lot of window code is rewritten. Not worth it before 1.0.
+- **Revisit when:** a light theme arrives, or the window chrome becomes the next most visible gap.

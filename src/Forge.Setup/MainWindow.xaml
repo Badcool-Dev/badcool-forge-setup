@@ -77,10 +77,21 @@
           <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
-          <StackPanel>
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
-          </StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource SteelTile}" BorderBrush="#30343A" BorderThickness="1"
+                    Margin="0,0,12,0" VerticalAlignment="Top">
+              <TextBlock Text="{Binding Initials}" FontFamily="Segoe UI Variable Display, Segoe UI" FontWeight="SemiBold" FontSize="12.5"
+                         Foreground="#C9D6E3" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
+            </StackPanel>
+          </Grid>
         </CheckBox>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
           <Border Style="{StaticResource WarnBadge}" Visibility="{Binding HasLicenceLabel, Converter={StaticResource BoolToVis}}">
@@ -116,43 +127,89 @@
       </Grid>
     </DataTemplate>
 
+    <!-- Run rows are billets: cold steel while waiting, glowing while working, forged when done, red when failed -->
     <DataTemplate x:Key="PlanTemplate" DataType="{x:Type local:PlanRow}">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="112" />
-          <ColumnDefinition Width="*" />
-        </Grid.ColumnDefinitions>
-        <Border x:Name="StateBadge" Style="{StaticResource Badge}" HorizontalAlignment="Left" Margin="0,1,0,0">
-          <TextBlock Text="{Binding StateText}" />
-        </Border>
-        <StackPanel Grid.Column="1">
-          <TextBlock TextWrapping="Wrap">
-            <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
-            <Run Text="  " />
-            <Run Text="{Binding KindLabel, Mode=OneWay}" Foreground="{StaticResource Dim}" FontSize="11.5" />
-          </TextBlock>
-          <TextBlock Text="{Binding Detail}" Style="{StaticResource Sub}" />
-        </StackPanel>
-      </Grid>
+      <Border x:Name="Billet" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1"
+              CornerRadius="8" Margin="0,0,8,6" ClipToBounds="True">
+        <Grid>
+          <Border x:Name="Glow" Background="#38E0A458" Opacity="0" />
+          <Rectangle x:Name="Edge" Width="3" HorizontalAlignment="Left" Fill="{StaticResource Molten}" Visibility="Collapsed" />
+          <Grid Margin="14,9,12,9">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid x:Name="Dot" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Top">
+              <Ellipse x:Name="DotRing" Stroke="{StaticResource LineStrong}" StrokeThickness="1.5" Fill="Transparent" />
+              <Path x:Name="DotTick" Data="M 6,11.5 L 9.5,15 L 16,8" Stroke="{StaticResource EmberFg}" StrokeThickness="2"
+                    StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+              <TextBlock x:Name="DotBang" Text="!" FontWeight="Bold" Foreground="{StaticResource BadFg}" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" Visibility="Collapsed" />
+            </Grid>
+            <StackPanel Grid.Column="1">
+              <TextBlock TextWrapping="Wrap">
+                <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
+                <Run Text="  " />
+                <Run Text="{Binding KindLabel, Mode=OneWay}" Foreground="{StaticResource Dim}" FontSize="11.5" />
+              </TextBlock>
+              <TextBlock Text="{Binding Detail}" Style="{StaticResource Sub}" />
+            </StackPanel>
+            <TextBlock x:Name="StateText" Grid.Column="2" Text="{Binding StateText}" Foreground="{StaticResource Muted}" FontSize="11.5"
+                       Margin="12,2,0,0" VerticalAlignment="Top" />
+          </Grid>
+        </Grid>
+      </Border>
       <DataTemplate.Triggers>
         <DataTrigger Binding="{Binding State}" Value="Running">
-          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource RunBg}" />
-          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource RunFg}" />
+          <Setter TargetName="Billet" Property="BorderBrush" Value="#8A5A26" />
+          <Setter TargetName="DotRing" Property="Stroke" Value="{StaticResource Ember}" />
+          <Setter TargetName="DotRing" Property="Fill" Value="{StaticResource EmberBg}" />
+          <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource Ember}" />
+          <DataTrigger.EnterActions>
+            <BeginStoryboard x:Name="Heat">
+              <Storyboard>
+                <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" From="0.25" To="0.85"
+                                 Duration="0:0:0.9" AutoReverse="True" RepeatBehavior="Forever" />
+              </Storyboard>
+            </BeginStoryboard>
+          </DataTrigger.EnterActions>
+          <DataTrigger.ExitActions>
+            <StopStoryboard BeginStoryboardName="Heat" />
+          </DataTrigger.ExitActions>
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="Done">
-          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource OkBg}" />
-          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource OkFg}" />
+          <Setter TargetName="Billet" Property="Background" Value="#131416" />
+          <Setter TargetName="Billet" Property="BorderBrush" Value="#2E3136" />
+          <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
+          <Setter TargetName="DotRing" Property="Fill" Value="{StaticResource Molten}" />
+          <Setter TargetName="DotRing" Property="Stroke" Value="{StaticResource Ember}" />
+          <Setter TargetName="DotTick" Property="Visibility" Value="Visible" />
+          <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource RunFg}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="AlreadyThere">
-          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource OkFg}" />
+          <Setter TargetName="DotRing" Property="Stroke" Value="#2E4A38" />
+          <Setter TargetName="DotTick" Property="Visibility" Value="Visible" />
+          <Setter TargetName="DotTick" Property="Stroke" Value="{StaticResource OkFg}" />
+          <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource OkFg}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="WouldRun">
-          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource EmberBg}" />
-          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource Ember}" />
+          <Setter TargetName="Billet" Property="BorderBrush" Value="{StaticResource EmberLine}" />
+          <Setter TargetName="DotRing" Property="Stroke" Value="{StaticResource Ember}" />
+          <Setter TargetName="DotRing" Property="StrokeDashArray" Value="2 2" />
+          <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource Ember}" />
         </DataTrigger>
         <DataTrigger Binding="{Binding State}" Value="Failed">
-          <Setter TargetName="StateBadge" Property="Background" Value="{StaticResource BadBg}" />
-          <Setter TargetName="StateBadge" Property="TextElement.Foreground" Value="{StaticResource BadFg}" />
+          <Setter TargetName="Billet" Property="Background" Value="#1A1011" />
+          <Setter TargetName="Billet" Property="BorderBrush" Value="#5A2A2D" />
+          <Setter TargetName="Edge" Property="Visibility" Value="Visible" />
+          <Setter TargetName="Edge" Property="Fill" Value="{StaticResource BadFg}" />
+          <Setter TargetName="DotRing" Property="Stroke" Value="{StaticResource BadFg}" />
+          <Setter TargetName="DotBang" Property="Visibility" Value="Visible" />
+          <Setter TargetName="StateText" Property="Foreground" Value="{StaticResource BadFg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding State}" Value="Skipped">
+          <Setter TargetName="Billet" Property="Opacity" Value="0.6" />
         </DataTrigger>
       </DataTemplate.Triggers>
     </DataTemplate>
@@ -390,12 +447,26 @@
             </CheckBox>
             <ProgressBar x:Name="RunProgress" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,10" />
           </StackPanel>
-          <ListBox x:Name="PlanList" ItemTemplate="{StaticResource PlanTemplate}" VirtualizingPanel.ScrollUnit="Pixel" />
+          <ListBox x:Name="PlanList" ItemTemplate="{StaticResource PlanTemplate}" VirtualizingPanel.ScrollUnit="Pixel">
+            <ListBox.ItemContainerStyle>
+              <Style TargetType="ListBoxItem">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                  <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                      <ContentPresenter />
+                    </ControlTemplate>
+                  </Setter.Value>
+                </Setter>
+              </Style>
+            </ListBox.ItemContainerStyle>
+          </ListBox>
         </DockPanel>
 
         <!-- 5. Done -->
         <StackPanel x:Name="DonePanel" Visibility="Collapsed">
-          <Grid HorizontalAlignment="Left" Margin="0,6,0,18">
+          <Grid x:Name="DoneMedalGroup" HorizontalAlignment="Left" Margin="0,6,0,18">
             <Ellipse x:Name="DoneMedal" Width="72" Height="72" Fill="{StaticResource Molten}" Effect="{StaticResource EmberGlow}" />
             <Path x:Name="DoneMark" Data="M 0,9 L 7,16 L 22,0" Stroke="{StaticResource EmberFg}" StrokeThickness="3.2"
                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
@@ -445,9 +516,12 @@
       <DockPanel>
         <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="Back" Click="OnBack" />
         <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Next" Click="OnNext" />
-        <TextBlock Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0"
-                   Text="Enter  next      Alt+Left  back      Space  tick      /  search" />
+        <Button x:Name="SoundButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Sound on" Click="OnSoundClick"
+                Padding="10,5" Margin="0,0,10,0" FontSize="12" ToolTip="The anvil ring when a run is forged" />
+        <TextBlock x:Name="KeysHint" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0" />
       </DockPanel>
     </Border>
+    <!-- Sparks fly here, above everything, never catching clicks -->
+    <Canvas x:Name="SparkLayer" Grid.RowSpan="3" IsHitTestVisible="False" Panel.ZIndex="10" />
   </Grid>
 </Window>

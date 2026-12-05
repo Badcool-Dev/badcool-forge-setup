@@ -172,6 +172,8 @@ internal static partial class NativeMethods
 {
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaCaptionColor = 35;
+    private const int DwmwaBorderColor = 34;
+    private const int DwmwaTextColor = 36;
 
     /// <summary>Dark title bar on Windows 10 2004+ and 11; exact colour on Windows 11. Ignored where unsupported.</summary>
     public static void DarkTitleBar(nint hwnd)
@@ -180,6 +182,10 @@ internal static partial class NativeMethods
         _ = DwmSetWindowAttribute(hwnd, DwmwaUseImmersiveDarkMode, ref on, sizeof(int));
         var caption = 0x00110F0E; // #0E0F11 as 0x00BBGGRR
         _ = DwmSetWindowAttribute(hwnd, DwmwaCaptionColor, ref caption, sizeof(int));
+        var border = 0x00224D6B; // #6B4D22, a cooled ember edge around the window (Windows 11)
+        _ = DwmSetWindowAttribute(hwnd, DwmwaBorderColor, ref border, sizeof(int));
+        var text = 0x00ECE9E7; // #E7E9EC title text
+        _ = DwmSetWindowAttribute(hwnd, DwmwaTextColor, ref text, sizeof(int));
     }
 
     [LibraryImport("dwmapi.dll")]

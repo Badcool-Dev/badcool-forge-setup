@@ -42,6 +42,11 @@
     <GradientStop Color="#16E0A458" Offset="0" />
     <GradientStop Color="#00E0A458" Offset="1" />
   </RadialGradientBrush>
+  <SolidColorBrush x:Key="SparkHot" Color="#FFE2A8" />
+  <LinearGradientBrush x:Key="SteelTile" StartPoint="0,0" EndPoint="0,1">
+    <GradientStop Color="#272A30" Offset="0" />
+    <GradientStop Color="#17191C" Offset="1" />
+  </LinearGradientBrush>
   <DropShadowEffect x:Key="EmberGlow" Color="#E0A458" BlurRadius="26" ShadowDepth="0" Opacity="0.45" />
   <DropShadowEffect x:Key="EmberGlowSmall" Color="#E0A458" BlurRadius="14" ShadowDepth="0" Opacity="0.25" />
 
@@ -191,7 +196,7 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Border x:Name="Box" Width="15" Height="15" CornerRadius="3" BorderThickness="1" Margin="0,2,10,0"
-                    VerticalAlignment="Top" BorderBrush="{StaticResource LineStrong}" Background="Transparent">
+                    VerticalAlignment="Top" BorderBrush="{StaticResource LineStrong}" Background="Transparent" RenderTransformOrigin="0.5,0.5">
               <Path x:Name="Tick" Data="M 3,7.5 L 6.2,10.5 L 12,4" Stroke="{StaticResource EmberFg}" StrokeThickness="1.8"
                     Visibility="Collapsed" />
             </Border>
@@ -200,6 +205,13 @@
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource Muted}" />
+            </Trigger>
+            <Trigger Property="IsPressed" Value="True">
+              <Setter TargetName="Box" Property="RenderTransform">
+                <Setter.Value>
+                  <ScaleTransform ScaleX="0.86" ScaleY="0.86" />
+                </Setter.Value>
+              </Setter>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Box" Property="Background" Value="{StaticResource Molten}" />

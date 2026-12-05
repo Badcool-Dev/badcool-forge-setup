@@ -131,6 +131,7 @@ public partial class MainWindow : Window
             log.Write("Not running as administrator: installs for all users and machine settings will fail.");
         }
 
+        LoadStats();
         GoTo(ModeStep);
         BusinessCard.Focus();
         await CheckWingetAsync();
@@ -417,10 +418,12 @@ public partial class MainWindow : Window
         switch (list.SelectedItem)
         {
             case AppItem a:
+                UsedShortcut("space");
                 a.IsChecked = !a.IsChecked;
                 e.Handled = true;
                 break;
             case TweakItem t:
+                UsedShortcut("space");
                 t.IsChecked = !t.IsChecked;
                 e.Handled = true;
                 break;
@@ -556,6 +559,7 @@ public partial class MainWindow : Window
         }
 
         running = true;
+        runStarted = DateTime.Now;
         stopper = new CancellationTokenSource();
         TestModeBox.IsEnabled = false;
         UpdateRail();
@@ -576,6 +580,10 @@ public partial class MainWindow : Window
             if (state == ItemState.Running)
             {
                 PlanList.ScrollIntoView(row);
+            }
+            else if (state == ItemState.Done)
+            {
+                Dispatcher.InvokeAsync(() => Sparks(FindInRow(PlanList, row, "Dot"), 12), System.Windows.Threading.DispatcherPriority.Loaded);
             }
             else
             {
@@ -624,10 +632,25 @@ public partial class MainWindow : Window
         {
             DoneTitle.Text = s.Failed == 0 ? "Forged." : "Forged, with problems";
             DoneText.Text = $"{s.Done} done, {s.AlreadyThere} already there, {s.Failed} failed, {s.Skipped} skipped. Failed items show their winget code in the activity log.";
+            if (s.Failed == 0 && s.Done > 0)
+            {
+                var seconds = (DateTime.Now - runStarted).TotalSeconds;
+                var previous = stats.BestSeconds;
+                var best = stats.RecordRun(seconds);
+                DoneText.Text = $"Forged in {ForgeStats.Duration(seconds)}. " +
+                    (best && previous is not null ? "New personal best. " : previous is double p ? $"Your best: {ForgeStats.Duration(p)}. " : "") + DoneText.Text;
+                SaveStats();
+            }
         }
 
         ExplorerNote.Visibility = Vis(!testMode && s.ExplorerRestartSuggested);
         GoTo(DoneStep);
+        var clean = !testMode && s.Failed == 0 && s.Done > 0;
+        StampMedal(celebrate: clean);
+        if (clean && stats.Sound && App.SelfCheckFolder is null)
+        {
+            AnvilSound.Play();
+        }
     }
 
     /// <summary>The extra steps picked on the run step (D-016).</summary>
@@ -787,6 +810,14 @@ public partial class MainWindow : Window
         TweaksPanel.Visibility = Vis(step == SettingsStep);
         RunPanel.Visibility = Vis(step == RunStep);
         DonePanel.Visibility = Vis(step == DoneStep);
+        SlideIn(step switch
+        {
+            ModeStep => ModePanel,
+            AppsStep => AppsPanel,
+            SettingsStep => TweaksPanel,
+            RunStep => RunPanel,
+            _ => DonePanel,
+        });
         UpdateRail();
         UpdateButtons();
         FocusStep();
@@ -906,6 +937,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
         {
+            UsedShortcut("search");
             FocusSearch();
             e.Handled = true;
             return;
@@ -913,6 +945,7 @@ public partial class MainWindow : Window
 
         if (e.Key == Key.System && e.SystemKey == Key.Left)
         {
+            UsedShortcut("back");
             GoBack();
             e.Handled = true;
             return;
@@ -943,6 +976,7 @@ public partial class MainWindow : Window
             if (NextButton.IsEnabled)
             {
                 e.Handled = true;
+                UsedShortcut("enter");
                 await NextAsync();
             }
 
@@ -968,6 +1002,7 @@ public partial class MainWindow : Window
     {
         if (e.Text == "/" && Keyboard.FocusedElement is not TextBox)
         {
+            UsedShortcut("search");
             FocusSearch();
             e.Handled = true;
         }
@@ -984,6 +1019,7 @@ public partial class MainWindow : Window
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
+        SaveStats();
         if (!running)
         {
             return;

@@ -67,6 +67,27 @@ public sealed class AppItem(AppEntry entry) : Observable
 
     public string Category => entry.Category;
 
+    /// <summary>Two letters for the steel tile: "Google Chrome" GC, "7-Zip" 7Z, "VLC media player" VLC.</summary>
+    public string Initials
+    {
+        get
+        {
+            var words = entry.Name.Split([' ', '-', '+', '.'], StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length > 0 && words[0].Length is >= 2 and <= 3 && words[0].All(char.IsUpper))
+            {
+                return words[0];
+            }
+
+            var letters = words.Where(w => char.IsLetterOrDigit(w[0])).Take(2).Select(w => char.ToUpperInvariant(w[0])).ToArray();
+            return letters.Length switch
+            {
+                0 => "?",
+                1 => (entry.Name.Length > 1 ? entry.Name[..2] : entry.Name).ToUpperInvariant(),
+                _ => new string(letters),
+            };
+        }
+    }
+
     public string LicenceLabel => Licences.Label(entry.Licence);
 
     public bool HasLicenceLabel => LicenceLabel.Length > 0;
@@ -164,8 +185,8 @@ public sealed class PlanRow(PlanItem item) : Observable
     public string StateText => state switch
     {
         ItemState.Waiting => "Waiting",
-        ItemState.Running => "Running",
-        ItemState.Done => "Done",
+        ItemState.Running => "Working",
+        ItemState.Done => "Forged",
         ItemState.AlreadyThere => "Already there",
         ItemState.WouldRun => "Test mode",
         ItemState.Failed => "Failed",
