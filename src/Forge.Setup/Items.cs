@@ -92,6 +92,9 @@ public sealed class AppItem(AppEntry entry) : Observable
 
     public bool HasLicenceLabel => LicenceLabel.Length > 0;
 
+    /// <summary>Installed from the Microsoft Store (through winget's msstore source).</summary>
+    public bool IsStore => entry.IsStore;
+
     public bool IsChecked { get => isChecked; set => Set(ref isChecked, value); }
 
     public bool IsInstalled { get => isInstalled; set => Set(ref isInstalled, value); }

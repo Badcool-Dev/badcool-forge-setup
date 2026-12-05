@@ -9,6 +9,7 @@ Prints every app whose winget ID is missing from the index, plus basic
 structure problems. Exit code 0 = all good, 1 = problems found.
 """
 import json
+import re
 import sqlite3
 import sys
 import tempfile
@@ -44,7 +45,15 @@ def main():
         if name in seen:
             problems.append("%s: duplicate id" % name)
         seen.add(name)
-        if app.get("winget", "").lower() not in ids:
+        source = app.get("source", "winget")
+        if source == "msstore":
+            # Store apps aren't in winget's community index; check the ID's shape here and the
+            # Store page by hand: https://apps.microsoft.com/detail/<ID>
+            if not re.fullmatch(r"[0-9A-Z]{12}", app.get("winget", "")):
+                problems.append("%s: %r isn't a Microsoft Store ID" % (name, app.get("winget")))
+        elif source != "winget":
+            problems.append("%s: unknown source %r" % (name, source))
+        elif app.get("winget", "").lower() not in ids:
             problems.append("%s: winget ID %r not in the index" % (name, app.get("winget")))
         if app.get("licence") not in LICENCES:
             problems.append("%s: unknown licence %r" % (name, app.get("licence")))

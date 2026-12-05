@@ -303,6 +303,36 @@ Check("A failed restore point doesn't stop the settings", liveY.Skipped == 1 && 
 
 IReadOnlyList<AppEntry> pick2() => business.Where(a => a.RecommendedFor(SetupMode.Business)).Take(2).ToList();
 
+// ---------- Microsoft Store apps (roadmap step 1) ----------
+var store = apps.Apps.Where(a => a.IsStore).ToList();
+Check("The catalog has Microsoft Store apps", store.Count >= 5, $"{store.Count}");
+Check("Store apps install from the msstore source",
+    store.All(a => Winget.InstallArgs(a).SequenceEqual(new[] { "install", "--id", a.Winget, "--exact", "--source", "msstore", "--silent", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity" })));
+Check("winget apps still install from the winget source", Winget.InstallArgs(apps.Apps.First(a => a.Id == "7zip")).Contains("winget"));
+Check("Popular launchers are in the catalog", new[] { "steam", "epic", "battlenet", "valorant-eu", "xbox", "revo" }.All(id => apps.Apps.Any(a => a.Id == id)));
+var badStore = AppCatalog.Parse("""
+{ "schema": 1, "apps": [
+  { "id": "s1", "name": "S", "winget": "Not.AStoreId", "source": "msstore", "category": "C", "modes": ["personal"], "recommended": [], "licence": "free", "about": "a" },
+  { "id": "s2", "name": "S", "winget": "9NKSQGP7F2NH", "category": "C", "modes": ["personal"], "recommended": [], "licence": "free", "about": "a" },
+  { "id": "s3", "name": "S", "winget": "9NKSQGP7F2NX", "source": "steam", "category": "C", "modes": ["personal"], "recommended": [], "licence": "free", "about": "a" }
+]}
+""").Validate();
+Check("A winget ID marked msstore is refused", badStore.Any(p => p.StartsWith("s1:") && p.Contains("Microsoft Store")));
+Check("A Store ID without source msstore is refused", badStore.Any(p => p.StartsWith("s2:") && p.Contains("winget ID")));
+Check("An unknown source is refused", badStore.Any(p => p.StartsWith("s3:") && p.Contains("source")));
+var storeRefused = false;
+try
+{
+    Winget.InstallArgs("9NKSQGP7F2NH;calc", AppEntry.StoreSource);
+}
+catch (ArgumentException)
+{
+    storeRefused = true;
+}
+
+Check("A Store ID with extra characters is refused", storeRefused);
+Check("Installed-app detection reads every source", !Winget.ExportArgs("x.json").Contains("--source"));
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

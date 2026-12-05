@@ -51,8 +51,17 @@ public sealed record AppEntry(
     IReadOnlyList<string> Modes,
     IReadOnlyList<string> Recommended,
     string Licence,
-    string About)
+    string About,
+    string? Source = null)
 {
+    public const string WingetSource = "winget";
+    public const string StoreSource = "msstore";
+
+    /// <summary>winget (the community list, default) or msstore (Microsoft Store apps, which winget can also install).</summary>
+    public string SourceName => string.IsNullOrEmpty(Source) ? WingetSource : Source;
+
+    public bool IsStore => SourceName == StoreSource;
+
     public bool ShownIn(SetupMode mode) => Modes.Contains(ModeKeys.Of(mode));
 
     public bool RecommendedFor(SetupMode mode) => Recommended.Contains(ModeKeys.Of(mode));
@@ -97,9 +106,13 @@ public sealed record AppCatalog(int Schema, string? About, IReadOnlyList<AppEntr
                 problems.Add($"{who}: name, category and about are required.");
             }
 
-            if (!Ids.IsWingetId(app.Winget))
+            if (app.SourceName is not (AppEntry.WingetSource or AppEntry.StoreSource))
             {
-                problems.Add($"{who}: '{app.Winget}' doesn't look like a winget ID.");
+                problems.Add($"{who}: source must be winget or msstore.");
+            }
+            else if (app.IsStore ? !Ids.IsStoreId(app.Winget) : !Ids.IsWingetId(app.Winget))
+            {
+                problems.Add($"{who}: '{app.Winget}' doesn't look like a {(app.IsStore ? "Microsoft Store" : "winget")} ID.");
             }
 
             if (!Licences.All.Contains(app.Licence ?? ""))
@@ -130,6 +143,10 @@ public sealed record AppCatalog(int Schema, string? About, IReadOnlyList<AppEntr
 
 internal static class Ids
 {
+    /// <summary>Microsoft Store product IDs: 12 capital letters and digits, like 9NKSQGP7F2NH.</summary>
+    public static bool IsStoreId(string? id) =>
+        id is { Length: 12 } && id.All(c => char.IsAsciiDigit(c) || char.IsAsciiLetterUpper(c));
+
     /// <summary>Publisher.Package, letters, digits and . - + _ only. Arguments are passed as an array, never through a shell.</summary>
     public static bool IsWingetId(string? id) =>
         !string.IsNullOrEmpty(id)

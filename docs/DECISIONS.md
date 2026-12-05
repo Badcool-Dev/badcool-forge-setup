@@ -76,3 +76,9 @@ Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bo
 - **Decision:** keep Windows' own title bar, coloured to match (dark, caption #0E0F11, ember window border and light title text on Windows 11). No Mica backdrop and no hand-drawn title bar for now.
 - **Why:** with Forge's near-black theme, Mica barely shows. A hand-drawn title bar loses Windows 11's snap-layout menu and window behaviours unless a lot of window code is rewritten. Not worth it before 1.0.
 - **Revisit when:** a light theme arrives, or the window chrome becomes the next most visible gap.
+
+### D-017 · Microsoft Store apps through winget's msstore source (2026-12-06)
+- **Decision:** a catalog app can say `"source": "msstore"` with a Store product ID (12 capitals and digits, like `9NKSQGP7F2NH`). Forge installs it with `winget install --id <ID> --exact --source msstore ...`. Installed-app detection reads every source. Store IDs are checked by hand on `apps.microsoft.com/detail/<ID>` before they go in; `check_catalog.py` checks their shape.
+- **Why:** many apps people want are only in the Store (WhatsApp, Xbox, Netflix, iCloud, Instagram, TikTok, Prime Video, Disney+). winget installs them without the Store window.
+- **Limits:** Windows Server and some LTSC/education images have no Store, so these installs fail there (the row says why). The official Minecraft Launcher was left out: its old Store ID now points to Game Pass.
+- **Riot games:** winget has one package per game per region, so the catalog carries VALORANT (Europe) and League of Legends (EU West); other regions are separate packages.

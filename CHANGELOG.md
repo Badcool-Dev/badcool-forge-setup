@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 (in progress, on `dev`)
+- **113 apps** (was 82): Battle.net, Rockstar, Amazon Games, Roblox, VALORANT and League of Legends (EU), CurseForge, Playnite, Heroic, FACEIT, Medal; gaming gear (Logitech G HUB, Razer Synapse 4, Corsair iCUE 5, SteelSeries GG, MSI Afterburner); Revo Uninstaller and Bulk Crap Uninstaller; Blender, paint.net, iTunes; Parsec under Remote help.
+- **Microsoft Store apps** through winget (D-017): WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+. They carry a Store badge.
+- `docs/ROADMAP.md`: the step list from the competitor comparison.
+
 ## 0.2.0 - 2026-12-06 (on `dev`)
 - **In-app updates** (D-012): checks GitHub's releases at start, offers only newer MAJOR.MINOR versions (never test builds or pre-releases), downloads on your click, checks SHA-256, swaps and restarts.
 - **Loadouts** (D-013): Save and Load on the apps step, `--loadout file.forge.json` at start.

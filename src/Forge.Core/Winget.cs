@@ -11,19 +11,27 @@ public static class Winget
     public const string ReturnCodesDoc =
         "https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md";
 
-    public static IReadOnlyList<string> InstallArgs(string wingetId)
+    public static IReadOnlyList<string> InstallArgs(string id, string source = AppEntry.WingetSource)
     {
-        if (!Ids.IsWingetId(wingetId))
+        var valid = source switch
         {
-            throw new ArgumentException($"'{wingetId}' isn't a valid winget ID.", nameof(wingetId));
+            AppEntry.WingetSource => Ids.IsWingetId(id),
+            AppEntry.StoreSource => Ids.IsStoreId(id),
+            _ => false,
+        };
+        if (!valid)
+        {
+            throw new ArgumentException($"'{id}' isn't a valid {source} ID.", nameof(id));
         }
 
         return
         [
-            "install", "--id", wingetId, "--exact", "--source", "winget", "--silent",
+            "install", "--id", id, "--exact", "--source", source, "--silent",
             "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
         ];
     }
+
+    public static IReadOnlyList<string> InstallArgs(AppEntry app) => InstallArgs(app.Winget, app.SourceName);
 
     /// <summary>Updates every installed app winget knows (D-016).</summary>
     public static IReadOnlyList<string> UpgradeAllArgs() =>
@@ -32,9 +40,9 @@ public static class Winget
         "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
     ];
 
-    /// <summary>One fast call that lists every installed app winget knows, as JSON.</summary>
+    /// <summary>One fast call that lists every installed app winget knows (winget and Store sources), as JSON.</summary>
     public static IReadOnlyList<string> ExportArgs(string outputFile) =>
-        ["export", "--output", outputFile, "--source", "winget", "--accept-source-agreements"];
+        ["export", "--output", outputFile, "--accept-source-agreements"];
 
     public static IReadOnlyList<string> VersionArgs() => ["--version"];
 

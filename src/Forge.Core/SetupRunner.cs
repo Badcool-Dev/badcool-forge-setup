@@ -130,7 +130,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 continue;
             }
 
-            var args = Winget.InstallArgs(app.Winget);
+            var args = Winget.InstallArgs(app);
             if (testMode)
             {
                 would++;

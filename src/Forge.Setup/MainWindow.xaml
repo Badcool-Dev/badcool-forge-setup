@@ -94,6 +94,10 @@
           </Grid>
         </CheckBox>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Border Style="{StaticResource Badge}" Visibility="{Binding IsStore, Converter={StaticResource BoolToVis}}"
+                  ToolTip="Installed from the Microsoft Store">
+            <TextBlock Text="Store" />
+          </Border>
           <Border Style="{StaticResource WarnBadge}" Visibility="{Binding HasLicenceLabel, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding LicenceLabel}" />
           </Border>
