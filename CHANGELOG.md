@@ -9,4 +9,5 @@ First public version. **Built and self-tested on Linux; the window has not run o
 - Keyboard: Enter, Alt+Left, `/` or Ctrl+F, Space, B and P, Esc.
 - Logs and undo journal in `C:\ProgramData\BadcoolForge\Setup`, local only.
 - 65 self-tests (`tests/Forge.Tests`), `tools/check_catalog.py`.
-- Licence FSL-1.1-ALv2. Decisions D-001 to D-009.
+- Licence FSL-1.1-ALv2. Decisions D-001 to D-010.
+- One-file build: about 60 MB, .NET and the catalog built in, nothing to install first (D-010).

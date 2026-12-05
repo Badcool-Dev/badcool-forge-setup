@@ -40,7 +40,7 @@ Part of **Badcool Forge**, a family of tools for people who set up and look afte
 
 - Windows 10 or 11, 64-bit, and an administrator account (it asks for admin when it starts).
 - **winget** (Microsoft's App Installer, already on current Windows).
-- **.NET 10 Desktop Runtime.** If it's missing, Windows offers the download when you start the app, or run `winget install Microsoft.DotNet.DesktopRuntime.10`.
+- Nothing else: the exe is one file (about 60 MB) with .NET and the app catalog built in. Put a `catalog` folder next to it to use your own lists instead.
 
 ## Build from source
 
@@ -48,10 +48,10 @@ Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). It b
 
 ```
 dotnet run --project tests/Forge.Tests        # self-tests, change nothing
-dotnet publish src/Forge.Setup -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist/win-x64
+dotnet publish src/Forge.Setup -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/portable
 ```
 
-On Windows, `Run-Tests.cmd` and `Build.cmd` do the same. The app is `dist\win-x64\BadcoolForgeSetup.exe`, with its `catalog` folder next to it.
+On Windows, `Run-Tests.cmd` and `Build.cmd` do the same. The app is `dist\portable\BadcoolForgeSetup.exe`, one file that runs on any Windows 10/11 PC.
 
 Check the catalog against winget (Python 3, no extra packages):
 

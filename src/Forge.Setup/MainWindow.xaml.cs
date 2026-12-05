@@ -90,12 +90,12 @@ public partial class MainWindow : Window
 
         try
         {
-            appCatalog = AppCatalog.Load(CatalogPath("apps.json"));
-            tweakCatalog = TweakCatalog.Load(CatalogPath("tweaks.json"));
+            appCatalog = AppCatalog.Parse(ReadCatalog("apps.json"));
+            tweakCatalog = TweakCatalog.Parse(ReadCatalog("tweaks.json"));
         }
         catch (Exception ex)
         {
-            Fatal("The catalog files next to Forge Setup can't be read:\n\n" + ex.Message);
+            Fatal("The catalog can't be read:\n\n" + ex.Message);
             return;
         }
 
@@ -124,7 +124,24 @@ public partial class MainWindow : Window
         await CheckWingetAsync();
     }
 
-    private static string CatalogPath(string file) => Path.Combine(AppContext.BaseDirectory, "catalog", file);
+    /// <summary>
+    /// A catalog folder next to the exe wins (lets lists be updated without a rebuild);
+    /// otherwise the copy built into the exe is used, so the exe works on its own.
+    /// </summary>
+    private string ReadCatalog(string file)
+    {
+        var beside = Path.Combine(AppContext.BaseDirectory, "catalog", file);
+        if (File.Exists(beside))
+        {
+            log.Write($"Using {beside}.");
+            return File.ReadAllText(beside);
+        }
+
+        using var stream = typeof(MainWindow).Assembly.GetManifestResourceStream("catalog." + file)
+            ?? throw new FileNotFoundException("The built-in catalog is missing: " + file);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
 
     private string? SafeLogFolder()
     {

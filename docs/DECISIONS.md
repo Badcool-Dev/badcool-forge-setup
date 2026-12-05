@@ -42,3 +42,8 @@ Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bo
 ### D-009 · Stop never kills an installer (2026-12-05)
 - **Decision:** Stop takes effect between items. A running winget install always finishes.
 - **Why:** killing an installer halfway can leave an app broken and hard to remove.
+
+### D-010 · One self-contained exe, catalog built in (2026-12-05, replaces the runtime part of D-003)
+- **Decision:** the release is one `BadcoolForgeSetup.exe` (about 60 MB, compressed) with .NET 10 and both catalog files built in. A `catalog` folder next to the exe overrides the built-in lists.
+- **Why:** the owner wanted a simple, quick app that comes with everything. A technician copies one file and runs it; no runtime download on a fresh PC. The override keeps lists updatable without a rebuild.
+- **Cost:** about 60 MB instead of 0.3 MB.

@@ -22,7 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Forge.Core\Forge.Core.csproj" />
-    <Content Include="..\..\catalog\*.json" Link="catalog\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <!-- Built into the exe, so it runs on its own. A catalog folder next to the exe overrides it. -->
+    <EmbeddedResource Include="..\..\catalog\*.json" LogicalName="catalog.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>
