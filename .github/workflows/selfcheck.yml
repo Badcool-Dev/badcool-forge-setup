@@ -26,7 +26,7 @@ jobs:
 
       - name: Install winget (not on Windows Server images)
         run: |
-          Install-PackageProvider -Name NuGet -Force -Scope AllUsers | Out-Null
+          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
           Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery -Scope AllUsers
           Repair-WinGetPackageManager -AllUsers -Latest -Force
           if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
