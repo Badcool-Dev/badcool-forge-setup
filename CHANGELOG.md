@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (in progress, on `dev`)
+## 0.3.0 - 2026-12-06
 - **113 apps** (was 82): Battle.net, Rockstar, Amazon Games, Roblox, VALORANT and League of Legends (EU), CurseForge, Playnite, Heroic, FACEIT, Medal; gaming gear (Logitech G HUB, Razer Synapse 4, Corsair iCUE 5, SteelSeries GG, MSI Afterburner); Revo Uninstaller and Bulk Crap Uninstaller; Blender, paint.net, iTunes; Parsec under Remote help.
 - **Developer and AI apps:** 26 developer languages and tools (Go, Rust, Java, Bun, Deno, PHP, Ruby, Visual Studio, IntelliJ, PyCharm, Cursor, Zed, Android Studio, Unity, Godot...) and a new AI group (ChatGPT, Claude, Claude Code, Codex CLI, Ollama, LM Studio, Jan, GPT4All, Perplexity Comet). 148 apps in 15 groups.
 - **Microsoft Store apps** through winget (D-017): WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+. They carry a Store badge.
@@ -9,6 +9,7 @@
 - **Keep my settings** (D-019): a yellow chip when settings Forge applied were changed back (for example by a big Windows update); one click ticks just those, Forge it puts them back.
 - **Remove built-in apps** (D-020, personal PCs): Clipchamp, News, Weather, Solitaire, To Do, Feedback Hub, Power Automate, the Copilot app, Get Help, new Outlook; only those found on the PC, rated, with Reinstall from the Store as undo. New "Built-in apps" tab on the Windows settings step.
 - **Search all of winget** (Ctrl+Enter), results marked Not reviewed by Forge; **Check for updates** with per-version **Skip**; **Copy as script** for the ticked apps (D-021).
+- Apps page tidied: search, Check for updates and a More menu (tick recommended, untick all, copy as script, loadouts) on one row; categories on one scrolling line.
 - `docs/ROADMAP.md`: the step list from the competitor comparison.
 
 ## 0.2.0 - 2026-12-06 (on `dev`)
