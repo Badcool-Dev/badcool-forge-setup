@@ -3,6 +3,8 @@
 ## 0.3.0 (in progress, on `dev`)
 - **113 apps** (was 82): Battle.net, Rockstar, Amazon Games, Roblox, VALORANT and League of Legends (EU), CurseForge, Playnite, Heroic, FACEIT, Medal; gaming gear (Logitech G HUB, Razer Synapse 4, Corsair iCUE 5, SteelSeries GG, MSI Afterburner); Revo Uninstaller and Bulk Crap Uninstaller; Blender, paint.net, iTunes; Parsec under Remote help.
 - **Microsoft Store apps** through winget (D-017): WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+. They carry a Store badge.
+- **Ratings on every Windows setting** (D-018): safe, use with care, or expert, with the reason shown for anything not safe; Recommended only picks safe ones.
+- **AI controls:** no Recall snapshots, remove Recall, Paint's AI features off; plus no automatic device companion apps. 18 settings in all.
 - `docs/ROADMAP.md`: the step list from the competitor comparison.
 
 ## 0.2.0 - 2026-12-06 (on `dev`)

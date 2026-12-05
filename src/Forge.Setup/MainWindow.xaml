@@ -118,7 +118,14 @@
           <StackPanel>
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
-            <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Caption}" Margin="0,3,0,0" />
+            <TextBlock Text="{Binding Why}" Style="{StaticResource Sub}" Foreground="{StaticResource WarnFg}" Margin="0,3,0,0"
+                       Visibility="{Binding HasWhy, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0">
+              <Run x:Name="RatingDot" Text="&#x25CF;" Foreground="{StaticResource OkFg}" />
+              <Run Text="{Binding RatingLabel, Mode=OneWay}" />
+              <Run Text="  ·  " />
+              <Run Text="{Binding KindLabel, Mode=OneWay}" />
+            </TextBlock>
           </StackPanel>
         </CheckBox>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
@@ -129,6 +136,14 @@
                   Visibility="{Binding CanUndo, Converter={StaticResource BoolToVis}}" />
         </StackPanel>
       </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Rating}" Value="care">
+          <Setter TargetName="RatingDot" Property="Foreground" Value="{StaticResource WarnFg}" />
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Rating}" Value="expert">
+          <Setter TargetName="RatingDot" Property="Foreground" Value="{StaticResource BadFg}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
     </DataTemplate>
 
     <!-- Run rows are billets: cold steel while waiting, glowing while working, forged when done, red when failed -->

@@ -333,6 +333,28 @@ catch (ArgumentException)
 Check("A Store ID with extra characters is refused", storeRefused);
 Check("Installed-app detection reads every source", !Winget.ExportArgs("x.json").Contains("--source"));
 
+// ---------- setting ratings and AI controls (roadmap step 2) ----------
+Check("Every setting has a known rating", tweaks.Tweaks.All(x => Ratings.All.Contains(x.Rating)));
+Check("Every non-safe setting explains why", tweaks.Tweaks.Where(x => x.Rating != Ratings.Safe).All(x => !string.IsNullOrWhiteSpace(x.Why)));
+Check("Only safe settings are recommended", tweaks.Tweaks.Where(x => x.Recommended).All(x => x.Rating == Ratings.Safe));
+Check("Recall, Paint AI and companion-app settings exist", new[] { "recall-snapshots", "recall-remove", "paint-ai", "companion-apps" }.All(id => tweaks.Tweaks.Any(x => x.Id == id)));
+Check("Paint's policy key is allowed (Windows' own policy tree)", tweaks.Validate().Count == 0);
+var badRating = TweakCatalog.Parse("""
+{ "schema": 1, "tweaks": [
+  { "id": "r1", "name": "R", "category": "C", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": false, "about": "a", "rating": "spicy",
+    "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "X", "dword": 1 } ] },
+  { "id": "r2", "name": "R", "category": "C", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": true, "restartExplorer": false, "about": "a", "rating": "care",
+    "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Y", "dword": 1 } ] },
+  { "id": "r3", "name": "R", "category": "C", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": false, "about": "a",
+    "set": [ { "hive": "HKLM", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Run", "name": "Z", "text": "evil.exe" } ] }
+]}
+""").Validate();
+Check("An unknown rating is refused", badRating.Any(p => p.StartsWith("r1:") && p.Contains("rating")));
+Check("A care rating without a why is refused", badRating.Any(p => p.StartsWith("r2:") && p.Contains("needs a why")));
+Check("A non-safe setting can't be recommended", badRating.Any(p => p.StartsWith("r2:") && p.Contains("only safe")));
+Check("The Run key (start-up programs) is still refused", badRating.Any(p => p.StartsWith("r3:") && p.Contains("outside the allowed")));
+Check("A missing rating counts as safe", TweakCatalog.Parse("""{ "schema": 1, "tweaks": [ { "id": "d", "name": "D", "category": "C", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": false, "about": "a", "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "X", "dword": 1 } ] } ] }""").Tweaks[0].Rating == Ratings.Safe);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

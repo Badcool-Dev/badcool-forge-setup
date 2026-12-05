@@ -123,6 +123,14 @@ public sealed class TweakItem(TweakEntry entry) : Observable
 
     public string KindLabel => entry.KindLabel;
 
+    public string Rating => entry.Rating;
+
+    public string RatingLabel => entry.RatingLabel;
+
+    public string Why => entry.Why ?? "";
+
+    public bool HasWhy => Why.Length > 0;
+
     public bool IsChecked { get => isChecked; set => Set(ref isChecked, value); }
 
     public bool IsApplied

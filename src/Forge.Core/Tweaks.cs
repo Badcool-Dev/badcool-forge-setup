@@ -20,12 +20,33 @@ public sealed record TweakEntry(
     bool RestartExplorer,
     string About,
     string? Doc,
-    IReadOnlyList<RegSetting> Set)
+    IReadOnlyList<RegSetting> Set,
+    string Rating = Ratings.Safe,
+    string? Why = null)
 {
     public bool ShownIn(SetupMode mode, int windowsBuild) =>
         Modes.Contains(ModeKeys.Of(mode)) && (Windows != "11" || windowsBuild >= WindowsVersion.FirstWindows11Build);
 
     public string KindLabel => Kind == "policy" ? "Microsoft policy" : "Windows setting";
+
+    public string RatingLabel => Ratings.Label(Rating);
+}
+
+/// <summary>Traffic-light ratings for Windows settings (roadmap step 2).</summary>
+public static class Ratings
+{
+    public const string Safe = "safe";
+    public const string Care = "care";
+    public const string Expert = "expert";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string> { Safe, Care, Expert };
+
+    public static string Label(string rating) => rating switch
+    {
+        Care => "Use with care",
+        Expert => "Expert",
+        _ => "Safe",
+    };
 }
 
 public sealed record TweakCatalog(int Schema, string? About, IReadOnlyList<TweakEntry> Tweaks)
@@ -37,7 +58,13 @@ public sealed record TweakCatalog(int Schema, string? About, IReadOnlyList<Tweak
         @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
         @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
         @"Control Panel\International\User Profile",
+        @"Software\Microsoft\Windows\CurrentVersion\Policies\",
     ];
+
+    /// <summary>Where Microsoft documents its policies: the classic Policies tree, and Windows' own per-app policy keys (Paint).</summary>
+    private static bool IsPolicyKey(string key) =>
+        key.StartsWith(@"SOFTWARE\Policies\", StringComparison.OrdinalIgnoreCase)
+        || key.StartsWith(@"Software\Microsoft\Windows\CurrentVersion\Policies\", StringComparison.OrdinalIgnoreCase);
 
     public static TweakCatalog Parse(string json) =>
         JsonSerializer.Deserialize<TweakCatalog>(json, Json.Options)
@@ -80,6 +107,20 @@ public sealed record TweakCatalog(int Schema, string? About, IReadOnlyList<Tweak
                 problems.Add($"{who}: windows must be 10+ or 11.");
             }
 
+            if (!Ratings.All.Contains(t.Rating ?? ""))
+            {
+                problems.Add($"{who}: rating must be safe, care or expert.");
+            }
+            else if (t.Rating != Ratings.Safe && string.IsNullOrWhiteSpace(t.Why))
+            {
+                problems.Add($"{who}: a {t.Rating} rating needs a why.");
+            }
+
+            if (t.Recommended && t.Rating != Ratings.Safe)
+            {
+                problems.Add($"{who}: only safe settings can be recommended.");
+            }
+
             if (t.Set is null || t.Set.Count == 0)
             {
                 problems.Add($"{who}: sets nothing.");
@@ -103,12 +144,12 @@ public sealed record TweakCatalog(int Schema, string? About, IReadOnlyList<Tweak
                     problems.Add($"{who}: key {s.Key} is outside the allowed registry areas.");
                 }
 
-                if (t.Kind == "policy" && !s.Key.StartsWith(@"SOFTWARE\Policies\", StringComparison.OrdinalIgnoreCase))
+                if (t.Kind == "policy" && !IsPolicyKey(s.Key))
                 {
                     problems.Add($"{who}: a policy tweak must write under SOFTWARE\\Policies.");
                 }
 
-                if (s.Hive == "HKLM" && !s.Key.StartsWith(@"SOFTWARE\Policies\", StringComparison.OrdinalIgnoreCase))
+                if (s.Hive == "HKLM" && !IsPolicyKey(s.Key))
                 {
                     problems.Add($"{who}: machine-wide values are only allowed for documented policies.");
                 }

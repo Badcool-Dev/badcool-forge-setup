@@ -1,82 +1,466 @@
 {
   "schema": 1,
-  "about": "Badcool Forge Setup Windows settings. Personal mode only: company PCs follow their IT's policies and keep OneDrive and Microsoft 365 as they are. kind: policy = a documented Microsoft policy value (Windows Settings then says 'managed by your organization' for that switch); setting = the same value the switch in Windows Settings writes. Forge saves the old value before every change, so Undo puts back exactly what was there.",
+  "about": "Badcool Forge Setup Windows settings. Personal mode only: company PCs follow their IT's policies and keep OneDrive and Microsoft 365 as they are. kind: policy = a documented Microsoft policy value (Windows Settings then says 'managed by your organization' for that switch); setting = the same value the switch in Windows Settings writes. Forge saves the old value before every change, so Undo puts back exactly what was there. rating: safe = no side effects worth worrying about; care = has a side effect, explained in why; expert = only if you know what it does.",
   "tweaks": [
-    { "id": "diag-required", "name": "Send only required diagnostic data", "category": "Privacy", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": true, "restartExplorer": false,
+    {
+      "id": "diag-required",
+      "name": "Send only required diagnostic data",
+      "category": "Privacy",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Windows sends Microsoft only the basic data it needs to stay secure and up to date.",
       "doc": "https://learn.microsoft.com/en-us/windows/privacy/configure-windows-diagnostic-data-in-your-organization",
-      "set": [ { "hive": "HKLM", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "name": "AllowTelemetry", "dword": 1 } ] },
-
-    { "id": "advertising-id", "name": "Turn off the advertising ID", "category": "Privacy", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "advertising-id",
+      "name": "Turn off the advertising ID",
+      "category": "Privacy",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Apps can no longer use an ID to show you personalised ads.",
       "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy",
-      "set": [ { "hive": "HKLM", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo", "name": "DisabledByGroupPolicy", "dword": 1 } ] },
-
-    { "id": "tailored-experiences", "name": "Turn off tailored experiences", "category": "Privacy", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo",
+          "name": "DisabledByGroupPolicy",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "tailored-experiences",
+      "name": "Turn off tailored experiences",
+      "category": "Privacy",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Microsoft stops using your diagnostic data for tips, ads and recommendations.",
       "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-experience",
-      "set": [ { "hive": "HKCU", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent", "name": "DisableTailoredExperiencesWithDiagnosticData", "dword": 1 } ] },
-
-    { "id": "activity-history", "name": "Turn off activity history", "category": "Privacy", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableTailoredExperiencesWithDiagnosticData",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "activity-history",
+      "name": "Turn off activity history",
+      "category": "Privacy",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Windows stops recording and uploading the apps and files you used.",
       "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-privacy",
       "set": [
-        { "hive": "HKLM", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "PublishUserActivities", "dword": 0 },
-        { "hive": "HKLM", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System", "name": "UploadUserActivities", "dword": 0 } ] },
-
-    { "id": "language-list", "name": "Don't share your language list with websites", "category": "Privacy", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": true, "restartExplorer": false,
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "dword": 0
+        },
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "language-list",
+      "name": "Don't share your language list with websites",
+      "category": "Privacy",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Websites can't read your Windows language list to tailor content.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Control Panel\\International\\User Profile", "name": "HttpAcceptLanguageOptOut", "dword": 1 } ] },
-
-    { "id": "web-search", "name": "No web results in Start search", "category": "Start and search", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": true, "restartExplorer": true,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Control Panel\\International\\User Profile",
+          "name": "HttpAcceptLanguageOptOut",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "web-search",
+      "name": "No web results in Start search",
+      "category": "Start and search",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": false,
+      "restartExplorer": true,
       "about": "Searching from Start looks only at this PC, not Bing. Also hides recent searches in File Explorer.",
       "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-admx-windowsexplorer",
-      "set": [ { "hive": "HKCU", "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer", "name": "DisableSearchBoxSuggestions", "dword": 1 } ] },
-
-    { "id": "suggested-apps", "name": "Stop silent installs of suggested apps", "category": "Start and search", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "dword": 1
+        }
+      ],
+      "rating": "care",
+      "why": "Also hides your recent searches in File Explorer, and Start no longer suggests web results you might want."
+    },
+    {
+      "id": "suggested-apps",
+      "name": "Stop silent installs of suggested apps",
+      "category": "Start and search",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Windows stops quietly installing promoted apps and games for your account.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SilentInstalledAppsEnabled", "dword": 0 } ] },
-
-    { "id": "suggestions", "name": "No suggestions and tips", "category": "Start and search", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "suggestions",
+      "name": "No suggestions and tips",
+      "category": "Start and search",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Turns off suggestions in Start, tips while you use Windows, and suggested content in Settings.",
       "doc": "",
       "set": [
-        { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SystemPaneSuggestionsEnabled", "dword": 0 },
-        { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338388Enabled", "dword": 0 },
-        { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-338389Enabled", "dword": 0 },
-        { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353694Enabled", "dword": 0 },
-        { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "name": "SubscribedContent-353696Enabled", "dword": 0 } ] },
-
-    { "id": "widgets", "name": "Turn off Widgets", "category": "Start and search", "modes": ["personal"], "windows": "10+", "kind": "policy", "recommended": false, "restartExplorer": true,
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "dword": 0
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "dword": 0
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "dword": 0
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "dword": 0
+        },
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "widgets",
+      "name": "Turn off Widgets",
+      "category": "Start and search",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": false,
+      "restartExplorer": true,
       "about": "Removes the Widgets board (News and interests on Windows 10) from the taskbar.",
       "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-newsandinterests",
-      "set": [ { "hive": "HKLM", "key": "SOFTWARE\\Policies\\Microsoft\\Dsh", "name": "AllowNewsAndInterests", "dword": 0 } ] },
-
-    { "id": "file-extensions", "name": "Show file name extensions", "category": "File Explorer", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": true, "restartExplorer": true,
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "file-extensions",
+      "name": "Show file name extensions",
+      "category": "File Explorer",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": true,
+      "restartExplorer": true,
       "about": "See report.pdf instead of report, so a fake invoice.pdf.exe can't hide.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "HideFileExt", "dword": 0 } ] },
-
-    { "id": "hidden-files", "name": "Show hidden files", "category": "File Explorer", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": true,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "hidden-files",
+      "name": "Show hidden files",
+      "category": "File Explorer",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": false,
+      "restartExplorer": true,
       "about": "File Explorer also shows files and folders marked hidden.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "Hidden", "dword": 1 } ] },
-
-    { "id": "open-this-pc", "name": "Open File Explorer to This PC", "category": "File Explorer", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "dword": 1
+        }
+      ],
+      "rating": "care",
+      "why": "Also shows Windows' own hidden files. Don't delete anything you don't recognise."
+    },
+    {
+      "id": "open-this-pc",
+      "name": "Open File Explorer to This PC",
+      "category": "File Explorer",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "setting",
+      "recommended": false,
+      "restartExplorer": false,
       "about": "File Explorer opens on your drives instead of Home or Quick access.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "LaunchTo", "dword": 1 } ] },
-
-    { "id": "taskbar-left", "name": "Taskbar icons on the left", "category": "Taskbar", "modes": ["personal"], "windows": "11", "kind": "setting", "recommended": false, "restartExplorer": true,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "taskbar-left",
+      "name": "Taskbar icons on the left",
+      "category": "Taskbar",
+      "modes": [
+        "personal"
+      ],
+      "windows": "11",
+      "kind": "setting",
+      "recommended": false,
+      "restartExplorer": true,
       "about": "Moves the Start button and taskbar icons to the left, like Windows 10.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "TaskbarAl", "dword": 0 } ] },
-
-    { "id": "end-task", "name": "End task from the taskbar", "category": "Taskbar", "modes": ["personal"], "windows": "11", "kind": "setting", "recommended": true, "restartExplorer": false,
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "dword": 0
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "end-task",
+      "name": "End task from the taskbar",
+      "category": "Taskbar",
+      "modes": [
+        "personal"
+      ],
+      "windows": "11",
+      "kind": "setting",
+      "recommended": true,
+      "restartExplorer": false,
       "about": "Right-click a frozen app on the taskbar and choose End task.",
       "doc": "",
-      "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings", "name": "TaskbarEndTask", "dword": 1 } ] }
+      "set": [
+        {
+          "hive": "HKCU",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "dword": 1
+        }
+      ],
+      "rating": "safe"
+    },
+    {
+      "id": "recall-snapshots",
+      "name": "No Recall snapshots",
+      "category": "AI features",
+      "modes": [
+        "personal"
+      ],
+      "windows": "11",
+      "kind": "policy",
+      "recommended": true,
+      "restartExplorer": false,
+      "rating": "safe",
+      "about": "Windows never saves screenshots of your screen for Recall. Snapshots already saved are deleted.",
+      "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai",
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "dword": 1
+        }
+      ]
+    },
+    {
+      "id": "recall-remove",
+      "name": "Remove Recall",
+      "category": "AI features",
+      "modes": [
+        "personal"
+      ],
+      "windows": "11",
+      "kind": "policy",
+      "recommended": false,
+      "restartExplorer": false,
+      "rating": "care",
+      "why": "Takes the Recall feature out of Windows and deletes its snapshots. Needs a restart, and Recall can't be turned on until you undo this.",
+      "about": "Removes Recall from this PC (Windows 11 24H2 and later).",
+      "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai",
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "AllowRecallEnablement",
+          "dword": 0
+        }
+      ]
+    },
+    {
+      "id": "paint-ai",
+      "name": "Paint's AI features off",
+      "category": "AI features",
+      "modes": [
+        "personal"
+      ],
+      "windows": "11",
+      "kind": "policy",
+      "recommended": false,
+      "restartExplorer": false,
+      "rating": "safe",
+      "about": "Hides Cocreator, Generative fill and Image Creator in Paint.",
+      "doc": "https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-windowsai",
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableCocreator",
+          "dword": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableGenerativeFill",
+          "dword": 1
+        },
+        {
+          "hive": "HKLM",
+          "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint",
+          "name": "DisableImageCreator",
+          "dword": 1
+        }
+      ]
+    },
+    {
+      "id": "companion-apps",
+      "name": "No automatic device companion apps",
+      "category": "Start and search",
+      "modes": [
+        "personal"
+      ],
+      "windows": "10+",
+      "kind": "policy",
+      "recommended": false,
+      "restartExplorer": false,
+      "rating": "care",
+      "why": "Windows also stops fetching pictures and friendly names for new devices, so some show with a plain icon.",
+      "about": "Plugging in a mouse, headset or monitor no longer installs its maker's app by itself.",
+      "doc": "https://learn.microsoft.com/en-us/windows/privacy/manage-connections-from-windows-operating-system-components-to-microsoft-services",
+      "set": [
+        {
+          "hive": "HKLM",
+          "key": "SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+          "name": "PreventDeviceMetadataFromNetwork",
+          "dword": 1
+        }
+      ]
+    }
   ]
 }
