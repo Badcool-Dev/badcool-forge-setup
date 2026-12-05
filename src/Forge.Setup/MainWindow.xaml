@@ -126,7 +126,7 @@
           <TextBlock Text="{Binding StateText}" />
         </Border>
         <StackPanel Grid.Column="1">
-          <TextBlock>
+          <TextBlock TextWrapping="Wrap">
             <Run Text="{Binding Title, Mode=OneWay}" FontWeight="SemiBold" />
             <Run Text="  " />
             <Run Text="{Binding KindLabel, Mode=OneWay}" Foreground="{StaticResource Dim}" FontSize="11.5" />

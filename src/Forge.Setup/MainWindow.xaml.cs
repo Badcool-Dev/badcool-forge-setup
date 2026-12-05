@@ -730,6 +730,7 @@ public partial class MainWindow : Window
         if (target == RunStep)
         {
             BuildPlan();
+            lastSummary = null; // a new plan: the previous result no longer applies
         }
 
         step = target;
