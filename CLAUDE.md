@@ -37,6 +37,7 @@ Public Windows setup app (C#, .NET 10, WPF). First app of the Badcool Forge fami
 ## Current state
 - 2026-12-05: 0.1.0 preview on `dev`. Builds on Linux, 65/65 self-tests pass, Windows exe publishes. **The window has never run on Windows.**
 - 2026-12-06: pre-release `v0.1.0-preview` on GitHub (exe from 20e5545, SHA-256 e6387748...6f42, unsigned, so SmartScreen warns). Tested 18/18 on Windows Server 2025 via CI, not yet on Windows 11.
+- 2026-12-06: release **v0.2.0** (tag on 1e3d99b, published by `.github/workflows/release.yml`, exe SHA-256 031f059b...d540). First release the in-app updater can offer; 23/23 Windows self-check. Releases: push a `vX.Y.Z` tag matching `<Version>`; Z > 0 becomes a pre-release (D-012).
 - Every push runs `.github/workflows/selfcheck.yml` (D-011): real installs on a free throwaway Windows Server 2025 machine; check its report and screenshots.
 - Next: run it on a Windows PC the owner owns (not a work PC), Test mode first, fix what breaks, then a real run on a PC that can be reset.
 - Ideas parked for later (talk first): Ctrl+K command bar, removing built-in Store apps with undo, restore point before changes, hand-over report, kits/loadouts, Windows Update step.
