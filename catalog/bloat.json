@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "about": "Built-in Windows apps Forge can remove on personal PCs (roadmap step 4, D-020). package = the app package name Windows uses (Get-AppxPackage Name); Forge only shows the ones it finds on the PC, so a wrong name can never remove anything else. store = the Microsoft Store ID used to reinstall it (the undo), each checked on apps.microsoft.com/detail/<ID>. rating: safe or care, with why.",
+  "apps": [
+    { "id": "clipchamp", "name": "Clipchamp", "package": "Clipchamp.Clipchamp", "store": "9P1J8S7CCWWT", "rating": "safe", "about": "Microsoft's video editor." },
+    { "id": "news", "name": "Microsoft News", "package": "Microsoft.BingNews", "store": "9WZDNCRFHVFW", "rating": "safe", "about": "News feed app." },
+    { "id": "weather", "name": "MSN Weather", "package": "Microsoft.BingWeather", "store": "9WZDNCRFJ3Q2", "rating": "safe", "about": "Weather app. Widgets keep their own weather." },
+    { "id": "solitaire", "name": "Solitaire Collection", "package": "Microsoft.MicrosoftSolitaireCollection", "store": "9WZDNCRFHWD2", "rating": "safe", "about": "Card games with ads." },
+    { "id": "todo", "name": "Microsoft To Do", "package": "Microsoft.Todos", "store": "9NBLGGH5R558", "rating": "safe", "about": "Task lists app." },
+    { "id": "feedback", "name": "Feedback Hub", "package": "Microsoft.WindowsFeedbackHub", "store": "9NBLGGH4R32N", "rating": "safe", "about": "Sends feedback to Microsoft." },
+    { "id": "powerautomate", "name": "Power Automate", "package": "Microsoft.PowerAutomateDesktop", "store": "9NFTCH6J7FHV", "rating": "safe", "about": "Microsoft's automation app." },
+    { "id": "copilot", "name": "Copilot app", "package": "Microsoft.Copilot", "store": "9NHT9RB2F4HD", "rating": "care", "about": "Microsoft's AI assistant app.", "why": "The Copilot key on new keyboards does nothing until it's reinstalled or remapped." },
+    { "id": "gethelp", "name": "Get Help", "package": "Microsoft.GetHelp", "store": "9PKDZBMV1H3T", "rating": "care", "about": "Microsoft's support chat app.", "why": "Some Windows troubleshooters open Get Help and will show an error instead." },
+    { "id": "outlook-new", "name": "Outlook (new)", "package": "Microsoft.OutlookForWindows", "store": "9NRX63209R7B", "rating": "care", "about": "The new Outlook mail app that replaced Mail and Calendar.", "why": "Keep it if you read your email in it." }
+  ]
+}

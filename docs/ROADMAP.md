@@ -9,9 +9,10 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 - [x] **2. Setting ratings and AI controls.** Every Windows setting gets a rating (safe, use with care, expert) with a reason, like O&O ShutUp10++'s traffic lights. New: remove Recall, no Recall snapshots, Paint's AI features off, no automatic device companion apps.
 - [x] **2b. Developer and AI apps.** Go, Rust, Java, Bun, Deno, PHP, Ruby, CMake, LLVM, GitHub CLI, WSL, Visual Studio, IntelliJ, PyCharm, Cursor, Windsurf, Zed, Neovim, Sublime, Android Studio, Unity, Godot, HeidiSQL, Bruno, Podman Desktop; a new AI group: ChatGPT, Claude, Claude Code, Codex CLI, Ollama, LM Studio, Jan, GPT4All, Perplexity Comet. 148 apps.
 - [x] **3. Keep my settings.** At start, show which Forge settings Windows has put back (big updates do that) and re-apply them in one click. No background service.
-- [ ] **4. Remove built-in apps** (personal PCs only): Copilot app, Clipchamp, news, solitaire, maker apps. Undo = reinstall from the Store or winget.
+- [x] **4. Remove built-in apps** (personal PCs only): Copilot app, Clipchamp, news, solitaire, maker apps. Undo = reinstall from the Store or winget.
 - [ ] **5. Updates page and search all of winget.** What's out of date, update the picked ones, skip a version (UniGetUI-style); search the whole winget list, not only the catalog.
-- [ ] **6. Copy as winget script, and an offline Forge kit.** A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
+- [ ] **6. Copy as winget script.** (The offline Forge kit moved to 0.4: winget only installs from local files after a setting change, which needs its own design with undo.)
+- [ ] **6b. (was 6) Offline Forge kit, see 0.4.** A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
 
 ## 0.4: Clean uninstall (our own, Revo-style)
 Written from scratch (D-001). Revo Uninstaller's licence forbids reverse engineering, so its code is never opened or copied; we learn from what it *does*, from public Windows documentation, and from Bulk Crap Uninstaller's open-source code (Apache 2.0, legal to read).

@@ -7,6 +7,7 @@
 - **Ratings on every Windows setting** (D-018): safe, use with care, or expert, with the reason shown for anything not safe; Recommended only picks safe ones.
 - **AI controls:** no Recall snapshots, remove Recall, Paint's AI features off; plus no automatic device companion apps. 18 settings in all.
 - **Keep my settings** (D-019): a yellow chip when settings Forge applied were changed back (for example by a big Windows update); one click ticks just those, Forge it puts them back.
+- **Remove built-in apps** (D-020, personal PCs): Clipchamp, News, Weather, Solitaire, To Do, Feedback Hub, Power Automate, the Copilot app, Get Help, new Outlook; only those found on the PC, rated, with Reinstall from the Store as undo. New "Built-in apps" tab on the Windows settings step.
 - `docs/ROADMAP.md`: the step list from the competitor comparison.
 
 ## 0.2.0 - 2026-12-06 (on `dev`)

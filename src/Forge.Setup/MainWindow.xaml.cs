@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         {
             appCatalog = AppCatalog.Parse(ReadCatalog("apps.json"));
             tweakCatalog = TweakCatalog.Parse(ReadCatalog("tweaks.json"));
+            bloatCatalog = BloatCatalog.Parse(ReadCatalog("bloat.json"));
         }
         catch (Exception ex)
         {
@@ -111,7 +112,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var problems = appCatalog.Validate().Concat(tweakCatalog.Validate()).ToList();
+        var problems = appCatalog.Validate().Concat(tweakCatalog.Validate()).Concat(bloatCatalog.Validate()).ToList();
         if (problems.Count > 0)
         {
             Fatal("The catalog has problems, so nothing will run:\n\n" + string.Join("\n", problems.Take(10)));
@@ -359,7 +360,12 @@ public partial class MainWindow : Window
 
         var business = m == SetupMode.Business;
         BusinessNoTweaks.Visibility = Vis(business);
+        SettingsTabs.Visibility = Vis(!business);
+        SettingsTab.IsChecked = true;
         TweakList.Visibility = Vis(!business);
+        BloatList.Visibility = Visibility.Collapsed;
+        BloatList.ItemsSource = bloat;
+        _ = RefreshBloatAsync();
         TweaksRecommendedButton.Visibility = Vis(!business);
         AccountNote.Text = business
             ? ""
@@ -427,6 +433,11 @@ public partial class MainWindow : Window
             case TweakItem t:
                 UsedShortcut("space");
                 t.IsChecked = !t.IsChecked;
+                e.Handled = true;
+                break;
+            case BloatItem b when b.CanTick:
+                UsedShortcut("space");
+                b.IsChecked = !b.IsChecked;
                 e.Handled = true;
                 break;
         }
@@ -577,9 +588,10 @@ public partial class MainWindow : Window
     {
         var pickedApps = apps.Where(a => a.IsChecked).Select(a => a.Entry).ToList();
         var pickedTweaks = mode == SetupMode.Personal ? tweaks.Where(t => t.IsChecked).Select(t => t.Entry).ToList() : [];
-        RestoreBox.Visibility = Vis(pickedTweaks.Count > 0);
+        var changesWindows = pickedTweaks.Count > 0 || PickedBloat().Count > 0;
+        RestoreBox.Visibility = Vis(changesWindows);
         plan.Clear();
-        foreach (var item in SetupRunner.Plan(pickedApps, pickedTweaks, CurrentExtras(pickedTweaks.Count > 0)))
+        foreach (var item in SetupRunner.Plan(pickedApps, pickedTweaks, CurrentExtras(changesWindows)))
         {
             var row = new PlanRow(item);
             if (item.Kind == PlanItem.App && apps.FirstOrDefault(a => a.Entry.Id == item.Id) is { IsInstalled: true })
@@ -650,7 +662,7 @@ public partial class MainWindow : Window
         try
         {
             summary = await runner.RunAsync(pickedApps, pickedTweaks, journal, SaveJournal, InstalledNowAsync, testMode, stopper.Token,
-                CurrentExtras(pickedTweaks.Count > 0));
+                CurrentExtras(pickedTweaks.Count > 0 || PickedBloat().Count > 0));
         }
         finally
         {
@@ -666,6 +678,7 @@ public partial class MainWindow : Window
         }
 
         RefreshTweakStates();
+        await RefreshBloatAsync();
         ShowDone(summary);
     }
 
@@ -708,9 +721,11 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The extra steps picked on the run step (D-016).</summary>
-    private RunExtras CurrentExtras(bool settingsPicked) => new(
+    private RunExtras CurrentExtras(bool changesWindows) => new(
         UpgradeAllBox.IsChecked == true,
-        settingsPicked && RestoreBox.IsChecked == true ? MakeRestorePointAsync : null);
+        changesWindows && RestoreBox.IsChecked == true ? MakeRestorePointAsync : null,
+        PickedBloat(),
+        RemoveBloatAsync);
 
     private void OnRunOptionChanged(object sender, RoutedEventArgs e)
     {
@@ -962,7 +977,7 @@ public partial class MainWindow : Window
         steps[SettingsStep].Subtitle = mode switch
         {
             SetupMode.Business => "Not used on business PCs",
-            SetupMode.Personal => $"{tweaks.Count(t => t.IsChecked)} selected",
+            SetupMode.Personal => $"{tweaks.Count(t => t.IsChecked)} settings, {bloat.Count(b => b.IsChecked)} apps to remove",
             _ => "Personal PCs only",
         };
         steps[RunStep].Subtitle = running ? "Forging..." : testMode ? "Test mode on" : "Installs and changes";

@@ -32,6 +32,9 @@ public sealed class UndoJournal
 {
     public List<JournalEntry> Entries { get; init; } = [];
 
+    /// <summary>Built-in apps Forge removed (D-020). Reinstall from the Store is their undo.</summary>
+    public List<RemovedApp> RemovedApps { get; init; } = [];
+
     public JournalEntry? Find(string tweakId) => Entries.LastOrDefault(e => e.TweakId == tweakId);
 
     public static UndoJournal Load(string path)

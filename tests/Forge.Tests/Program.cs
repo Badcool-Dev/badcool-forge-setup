@@ -371,6 +371,44 @@ Check("Re-applying keeps the very first old value for undo", driftJournal.Entrie
 var untouched = new FakeRegistry();
 Check("Settings Forge never set are never reported", new TweakEngine(untouched).Drifted(tweaks, new UndoJournal()).Count == 0);
 
+// ---------- remove built-in apps (roadmap step 4) ----------
+var bloatCat = BloatCatalog.Parse(File.ReadAllText(RepoFile("catalog/bloat.json")));
+Check("Built-in app list loads", bloatCat.Apps.Count >= 8, $"{bloatCat.Apps.Count}");
+Check("Built-in app list has no problems", bloatCat.Validate().Count == 0, string.Join(" | ", bloatCat.Validate()));
+Check("Every built-in app can be reinstalled from the Store", bloatCat.Apps.All(a => a.Store.Length == 12));
+Check("The Copilot app is on the list and rated care", bloatCat.Apps.Any(a => a.Package == "Microsoft.Copilot" && a.Rating == Ratings.Care));
+Check("Remove command targets exactly one package", AppxRemover.RemoveArgs("Clipchamp.Clipchamp")[^1] == "Get-AppxPackage -Name 'Clipchamp.Clipchamp' | Remove-AppxPackage -ErrorAction Stop");
+var appxRefused = false;
+try
+{
+    AppxRemover.RemoveArgs("Microsoft.*'; Remove-Item C:\\ -Recurse; '");
+}
+catch (ArgumentException)
+{
+    appxRefused = true;
+}
+
+Check("A package name with wildcards or quotes is refused", appxRefused);
+Check("Wildcards can't sneak in through the catalog", BloatCatalog.Parse("""{ "schema": 1, "apps": [ { "id": "x", "name": "X", "package": "Microsoft.*", "store": "9NBLGGH4R32N", "rating": "safe", "about": "a" } ] }""").Validate().Count > 0);
+var listProc = new ListingProcesses(["Clipchamp.Clipchamp", "Microsoft.BingNews", "garbage line with spaces"]);
+var listed = await new AppxRemover(listProc, "powershell.exe").InstalledAsync();
+Check("Installed built-in apps are read, junk lines ignored", listed.Count == 2 && listed.Contains("microsoft.bingnews"));
+var removeCalls = new List<string>();
+var bloatExtras = new RunExtras(false, null, bloatCat.Apps.Take(2).ToList(), b => { removeCalls.Add(b.Id); return Task.FromResult((true, "Removed.")); });
+var bloatPlan = SetupRunner.Plan([], [], bloatExtras);
+Check("Removals are planned after everything else", bloatPlan.Count == 2 && bloatPlan.All(p => p.Kind == PlanItem.Remove));
+var bloatRunner = new SetupRunner(new FakeProcesses(), new TweakEngine(new FakeRegistry()), _ => { });
+var bloatTest = await bloatRunner.RunAsync([], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), true, CancellationToken.None, bloatExtras);
+Check("Test mode removes nothing", removeCalls.Count == 0 && bloatTest.WouldRun == 2);
+var bloatLive = await bloatRunner.RunAsync([], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None, bloatExtras);
+Check("A real run removes each picked app once", removeCalls.Count == 2 && bloatLive.Done == 2);
+var journalWithRemoved = new UndoJournal();
+journalWithRemoved.RemovedApps.Add(new RemovedApp("news", "Microsoft.BingNews", "9WZDNCRFHVFW", DateTimeOffset.Now));
+var tmpJ = Path.Combine(Path.GetTempPath(), "forge-j-" + Guid.NewGuid().ToString("N") + ".json");
+journalWithRemoved.Save(tmpJ);
+Check("Removed apps survive in the undo journal", UndoJournal.Load(tmpJ).RemovedApps.Single().Store == "9WZDNCRFHVFW");
+File.Delete(tmpJ);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;
@@ -430,5 +468,18 @@ internal sealed class FakeProcesses : IProcessRunner
         Calls.Add((file, args));
         onLine("Successfully installed");
         return Task.FromResult(ExitCode);
+    }
+}
+
+internal sealed class ListingProcesses(IReadOnlyList<string> lines) : IProcessRunner
+{
+    public Task<int> RunAsync(string file, IReadOnlyList<string> args, Action<string> onLine, CancellationToken ct)
+    {
+        foreach (var l in lines)
+        {
+            onLine(l);
+        }
+
+        return Task.FromResult(0);
     }
 }

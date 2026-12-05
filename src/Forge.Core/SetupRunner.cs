@@ -24,6 +24,7 @@ public sealed record PlanItem(string Kind, string Id, string Title)
     public const string Tweak = "tweak";
     public const string Restore = "restore";
     public const string Upgrade = "upgrade";
+    public const string Remove = "remove";
 
     public static readonly PlanItem RestorePoint = new(Restore, "restore-point", "Restore point");
     public static readonly PlanItem UpgradeAll = new(Upgrade, "upgrade-all", "Update every other app");
@@ -31,7 +32,13 @@ public sealed record PlanItem(string Kind, string Id, string Title)
 
 /// <summary>Optional extra steps (D-016): a restore point first, and winget upgrade --all after the apps.</summary>
 /// <param name="RestorePoint">Asks Windows for a restore point; returns whether it worked and a message.</param>
-public sealed record RunExtras(bool UpgradeAll, Func<Task<(bool Ok, string Message)>>? RestorePoint)
+/// <param name="Remove">Built-in apps to remove after the settings (D-020).</param>
+/// <param name="RemoveOne">Removes one of them; returns whether it worked and a message.</param>
+public sealed record RunExtras(
+    bool UpgradeAll,
+    Func<Task<(bool Ok, string Message)>>? RestorePoint,
+    IReadOnlyList<BloatEntry>? Remove = null,
+    Func<BloatEntry, Task<(bool Ok, string Message)>>? RemoveOne = null)
 {
     public static readonly RunExtras None = new(false, null);
 }
@@ -62,6 +69,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
         }
 
         plan.AddRange(settings.Select(t => new PlanItem(PlanItem.Tweak, t.Id, t.Name)));
+        plan.AddRange((extras.Remove ?? []).Select(b => new PlanItem(PlanItem.Remove, b.Id, "Remove " + b.Name)));
         return plan;
     }
 
@@ -259,6 +267,46 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                     failed++;
                     Report(item, ItemState.Failed, result.Message);
                     break;
+            }
+        }
+
+        foreach (var b in extras.Remove ?? [])
+        {
+            var item = new PlanItem(PlanItem.Remove, b.Id, "Remove " + b.Name);
+            if (ct.IsCancellationRequested)
+            {
+                skipped++;
+                Report(item, ItemState.Skipped, "Stopped before this one.");
+                continue;
+            }
+
+            if (testMode || extras.RemoveOne is null)
+            {
+                would++;
+                Report(item, ItemState.WouldRun, $"Would remove {b.Package} for this account.");
+                continue;
+            }
+
+            Report(item, ItemState.Running, "Removing...");
+            (bool Ok, string Message) result;
+            try
+            {
+                result = await extras.RemoveOne(b);
+            }
+            catch (Exception ex)
+            {
+                result = (false, ex.Message);
+            }
+
+            if (result.Ok)
+            {
+                done++;
+                Report(item, ItemState.Done, result.Message);
+            }
+            else
+            {
+                failed++;
+                Report(item, ItemState.Failed, result.Message);
             }
         }
 

@@ -151,6 +151,40 @@
     </DataTemplate>
 
     <!-- Run rows are billets: cold steel while waiting, glowing while working, forged when done, red when failed -->
+    <DataTemplate x:Key="BloatTemplate" DataType="{x:Type local:BloatItem}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <CheckBox IsChecked="{Binding IsChecked}" IsEnabled="{Binding CanTick}" Focusable="False">
+          <StackPanel>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding About}" Style="{StaticResource Sub}" Margin="0,1,0,0" />
+            <TextBlock Text="{Binding Why}" Style="{StaticResource Sub}" Foreground="{StaticResource WarnFg}" Margin="0,3,0,0"
+                       Visibility="{Binding HasWhy, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Style="{StaticResource Caption}" Margin="0,3,0,0">
+              <Run x:Name="BloatDot" Text="&#x25CF;" Foreground="{StaticResource OkFg}" />
+              <Run Text="{Binding RatingLabel, Mode=OneWay}" />
+              <Run Text="  ·  Reinstall from the Microsoft Store any time" />
+            </TextBlock>
+          </StackPanel>
+        </CheckBox>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+          <Border Style="{StaticResource OkBadge}" Visibility="{Binding RemovedByForge, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="Removed by Forge" />
+          </Border>
+          <Button Content="Reinstall" Margin="8,0,0,0" Padding="10,2" FontSize="12" Click="OnReinstallBloat" Tag="{Binding}"
+                  Visibility="{Binding RemovedByForge, Converter={StaticResource BoolToVis}}" />
+        </StackPanel>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Rating}" Value="care">
+          <Setter TargetName="BloatDot" Property="Foreground" Value="{StaticResource WarnFg}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
     <DataTemplate x:Key="PlanTemplate" DataType="{x:Type local:PlanRow}">
       <Border x:Name="Billet" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1"
               CornerRadius="8" Margin="0,0,8,6" ClipToBounds="True">
@@ -442,6 +476,10 @@
               <Button x:Name="UndoAllButton" Content="Undo all Forge changes" Click="OnUndoAll" Style="{StaticResource GhostButton}" Padding="12,6" />
             </StackPanel>
             <TextBlock x:Name="AccountNote" Style="{StaticResource Caption}" TextWrapping="Wrap" Margin="0,8,0,8" />
+            <WrapPanel x:Name="SettingsTabs" Margin="0,0,0,4">
+              <RadioButton x:Name="SettingsTab" Style="{StaticResource Chip}" GroupName="settingsTab" Content="Windows settings" IsChecked="True" Checked="OnSettingsTabChecked" />
+              <RadioButton x:Name="BloatTab" Style="{StaticResource Chip}" GroupName="settingsTab" Content="Built-in apps" Checked="OnSettingsTabChecked" />
+            </WrapPanel>
           </StackPanel>
           <Grid>
             <ListBox x:Name="TweakList" ItemTemplate="{StaticResource TweakTemplate}" PreviewKeyDown="OnListKeyDown"
@@ -450,6 +488,10 @@
                 <GroupStyle HeaderTemplate="{StaticResource GroupHeader}" />
               </ListBox.GroupStyle>
             </ListBox>
+            <ListBox x:Name="BloatList" ItemTemplate="{StaticResource BloatTemplate}" PreviewKeyDown="OnListKeyDown" Visibility="Collapsed"
+                     VirtualizingPanel.ScrollUnit="Pixel" />
+            <TextBlock x:Name="BloatEmpty" Visibility="Collapsed" Style="{StaticResource Sub}" VerticalAlignment="Top" Margin="10,8"
+                       Text="None of the built-in apps Forge knows are on this PC." />
             <Border x:Name="BusinessNoTweaks" Visibility="Collapsed" VerticalAlignment="Top" Background="{StaticResource Panel}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="20">
               <StackPanel>

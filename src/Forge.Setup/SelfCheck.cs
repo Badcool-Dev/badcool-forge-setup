@@ -85,6 +85,12 @@ internal static class SelfCheck
             w.Show(MainWindow.StepSettings);
             await Shot(w, folder, "07-personal-settings");
             Check("Personal mode offers Windows settings", w.TweakItems.Count > 0, $"{w.TweakItems.Count} settings");
+            for (var wait = 0; wait < 40 && !w.BuiltInApplistReady; wait++)
+            {
+                await Task.Delay(250);
+            }
+
+            Check("Built-in app list read from Windows", w.BuiltInApplistReady);
 
             w.SetTestMode(true);
             w.Show(MainWindow.StepRun);
