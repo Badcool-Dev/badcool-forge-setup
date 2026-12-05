@@ -10,4 +10,5 @@ First public version. **Built and self-tested on Linux; the window has not run o
 - Logs and undo journal in `C:\ProgramData\BadcoolForge\Setup`, local only.
 - 65 self-tests (`tests/Forge.Tests`), `tools/check_catalog.py`.
 - Licence FSL-1.1-ALv2. Decisions D-001 to D-010.
+- Self-check: `BadcoolForgeSetup.exe --selfcheck <folder>` drives the real window, screenshots every screen in both modes, does a real run (3 apps, 3 settings), checks them, undoes the settings and writes report.md. GitHub Actions runs it on a fresh Windows Server 2025 machine on every push (D-011).
 - One-file build: about 60 MB, .NET and the catalog built in, nothing to install first (D-010).

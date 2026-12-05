@@ -160,7 +160,7 @@
     </DataTemplate>
   </Window.Resources>
 
-  <Grid>
+  <Grid x:Name="Root" Background="{StaticResource Bg}">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />

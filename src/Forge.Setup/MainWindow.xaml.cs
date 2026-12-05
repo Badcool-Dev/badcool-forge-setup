@@ -81,7 +81,19 @@ public partial class MainWindow : Window
 
     // ---------------------------------------------------------------- start
 
-    private async void OnLoaded(object sender, RoutedEventArgs e)
+    /// <summary>Finishes when start-up checks are done (catalog, winget, installed apps).</summary>
+    internal Task Ready { get; private set; } = Task.CompletedTask;
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        Ready = StartAsync();
+        if (App.SelfCheckFolder is { } folder)
+        {
+            _ = SelfCheck.RunAsync(this, folder);
+        }
+    }
+
+    private async Task StartAsync()
     {
         VersionText.Text = $"Forge Setup {Version}\nFSL-1.1-ALv2";
         PcName.Text = Environment.MachineName;
@@ -183,6 +195,11 @@ public partial class MainWindow : Window
 
     private void Fatal(string message)
     {
+        if (App.SelfCheckFolder is not null)
+        {
+            throw new InvalidOperationException(message);
+        }
+
         MessageBox.Show(this, message, "Badcool Forge Setup", MessageBoxButton.OK, MessageBoxImage.Error);
         Close();
     }
@@ -447,6 +464,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        UndoAll();
+    }
+
+    internal void UndoAll()
+    {
         foreach (var entry in journal.Entries.ToList())
         {
             var result = engine.Undo(entry.TweakId, journal, testMode);
@@ -918,6 +940,50 @@ public partial class MainWindow : Window
             "Badcool Forge Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         e.Cancel = answer != MessageBoxResult.Yes;
     }
+
+    // ---------------------------------------------------------------- self-check hooks
+
+    internal void ChooseMode(SetupMode m) => (m == SetupMode.Business ? BusinessCard : PersonalCard).IsChecked = true;
+
+    internal void Show(int target) => GoTo(target);
+
+    internal void PickOnly(IReadOnlyCollection<string> appIds, IReadOnlyCollection<string> tweakIds)
+    {
+        foreach (var a in apps)
+        {
+            a.IsChecked = appIds.Contains(a.Entry.Id);
+        }
+
+        foreach (var t in tweaks)
+        {
+            t.IsChecked = tweakIds.Contains(t.Entry.Id);
+        }
+    }
+
+    internal void SetTestMode(bool on) => TestModeBox.IsChecked = on;
+
+    internal Task RunPlanAsync() => RunAsync();
+
+    internal Task<IReadOnlySet<string>> InstalledAppsAsync() => InstalledNowAsync();
+
+    internal IReadOnlyList<TweakItem> TweakItems => tweaks;
+
+    internal IReadOnlyList<AppItem> AppItems => apps;
+
+    internal IReadOnlyList<PlanRow> PlanRows => plan;
+
+    internal int JournalCount => journal.Entries.Count;
+
+    internal bool WingetOk => wingetOk;
+
+    internal string? LogFile => log.FilePath;
+
+    internal bool IsApplied(TweakEntry t) => SafeIsApplied(t);
+
+    internal const int StepMode = ModeStep;
+    internal const int StepApps = AppsStep;
+    internal const int StepSettings = SettingsStep;
+    internal const int StepRun = RunStep;
 
     // ---------------------------------------------------------------- helpers
 

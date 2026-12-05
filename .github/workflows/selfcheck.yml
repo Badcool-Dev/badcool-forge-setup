@@ -1,0 +1,56 @@
+# Builds Forge Setup and runs it for real on a fresh, throwaway Windows machine.
+# Free for public repos. Screenshots, report and log are saved as the "selfcheck" artifact,
+# and the report is shown on the run's summary page.
+name: Windows self-check
+
+on:
+  push:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selfcheck:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Self-tests
+        run: dotnet run --project tests/Forge.Tests -c Release
+
+      - name: Build the one-file exe
+        run: dotnet publish src/Forge.Setup -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/portable
+
+      - name: Install winget (not on Windows Server images)
+        run: |
+          Install-PackageProvider -Name NuGet -Force -Scope AllUsers | Out-Null
+          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery -Scope AllUsers
+          Repair-WinGetPackageManager -AllUsers -Latest -Force
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            $exe = Get-ChildItem 'C:\Program Files\WindowsApps' -Filter winget.exe -Recurse -ErrorAction SilentlyContinue |
+              Where-Object FullName -like '*DesktopAppInstaller*x64*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            $exe.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+            $env:PATH += ';' + $exe.DirectoryName
+          }
+          winget --version
+
+      - name: Self-check (real installs, then undo)
+        timeout-minutes: 30
+        run: |
+          $out = Join-Path $pwd 'selfcheck'
+          $p = Start-Process dist\portable\BadcoolForgeSetup.exe -ArgumentList '--selfcheck', $out -PassThru -Wait
+          if (Test-Path "$out\report.md") { Get-Content "$out\report.md" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+          if (Test-Path "$out\crash.txt") { Get-Content "$out\crash.txt" }
+          "Self-check exit code: $($p.ExitCode)"
+          exit $p.ExitCode
+
+      - name: Save screenshots, report and log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: selfcheck
+          path: selfcheck/
+          retention-days: 14

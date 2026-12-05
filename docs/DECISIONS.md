@@ -47,3 +47,9 @@ Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bo
 - **Decision:** the release is one `BadcoolForgeSetup.exe` (about 60 MB, compressed) with .NET 10 and both catalog files built in. A `catalog` folder next to the exe overrides the built-in lists.
 - **Why:** the owner wanted a simple, quick app that comes with everything. A technician copies one file and runs it; no runtime download on a fresh PC. The override keeps lists updatable without a rebuild.
 - **Cost:** about 60 MB instead of 0.3 MB.
+
+### D-011 · Real tests on GitHub's free Windows machines (2026-12-05)
+- **Decision:** `.github/workflows/selfcheck.yml` runs on every push to `dev` and `main`: self-tests, the one-file build, winget installed with Microsoft's `Repair-WinGetPackageManager`, then `--selfcheck`, which really installs 7-Zip, Notepad++ and VLC, applies 3 settings, checks them, and undoes the settings. Screenshots, report and log are kept for 14 days.
+- **Why:** the owner has no spare RAM for a local VM, and paid cloud trials need a card and can leave a bill. Standard GitHub runners are free and unlimited for public repos, and each run is a clean, throwaway PC, so real installs are safe.
+- **Limits:** the runner is Windows Server 2025, not Windows 11 (Widgets, taskbar alignment and some consumer features differ), and nobody sees the window live, only screenshots. A Windows 11 run by hand is still needed before `main`.
+- **Never** run `--selfcheck` on a real PC: it installs and changes things without asking.

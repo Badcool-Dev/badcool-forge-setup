@@ -1,0 +1,163 @@
+using System.IO;
+using System.Text;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using BadcoolForge.Setup.Core;
+
+namespace BadcoolForge.Setup;
+
+/// <summary>
+/// <c>BadcoolForgeSetup.exe --selfcheck &lt;folder&gt;</c>: the real window drives itself on a throwaway PC
+/// (GitHub Actions). It screenshots every screen in both modes, does a REAL run (3 small apps, 3 settings),
+/// checks they landed, undoes the settings, checks they are gone, writes report.md and exits 0 (all passed) or 1.
+/// Never run it on a PC you care about: it really installs and changes things.
+/// </summary>
+internal static class SelfCheck
+{
+    private static readonly string[] Apps = ["7zip", "notepadpp", "vlc"];
+    private static readonly string[] Settings = ["file-extensions", "language-list", "advertising-id"];
+
+    public static async Task RunAsync(MainWindow w, string folder)
+    {
+        var report = new StringBuilder();
+        var pass = 0;
+        var fail = 0;
+
+        void Check(string name, bool ok, string detail = "")
+        {
+            if (ok)
+            {
+                pass++;
+            }
+            else
+            {
+                fail++;
+            }
+
+            report.AppendLine($"| {(ok ? "PASS" : "**FAIL**")} | {name} | {detail} |");
+        }
+
+        report.AppendLine("# Forge Setup self-check");
+        report.AppendLine();
+        report.AppendLine($"PC: `{Environment.MachineName}`, {SystemInfo.WindowsName()} (build {SystemInfo.Build}), {DateTime.Now:yyyy-MM-dd HH:mm}");
+        report.AppendLine();
+        report.AppendLine("| Result | Check | Detail |");
+        report.AppendLine("|---|---|---|");
+
+        var exit = 1;
+        try
+        {
+            await w.Ready;
+            Check("Window opened, catalog loaded and checked", true);
+            Check("winget works", w.WingetOk);
+
+            // ---- business mode: screens only
+            w.ChooseMode(SetupMode.Business);
+            await Shot(w, folder, "01-business-who");
+            w.Show(MainWindow.StepApps);
+            await Shot(w, folder, "02-business-apps");
+            Check("Business mode hides games", w.AppItems.All(a => a.Category != "Gaming"));
+            w.Show(MainWindow.StepSettings);
+            await Shot(w, folder, "03-business-settings");
+            Check("Business mode offers no Windows settings", w.TweakItems.Count == 0);
+            w.SetTestMode(true);
+            w.Show(MainWindow.StepRun);
+            await Shot(w, folder, "04-business-review");
+
+            // ---- personal mode: screens, then a real run
+            w.Show(MainWindow.StepMode);
+            w.ChooseMode(SetupMode.Personal);
+            await Shot(w, folder, "05-personal-who");
+            w.Show(MainWindow.StepApps);
+            w.PickOnly(Apps, Settings);
+            await Shot(w, folder, "06-personal-apps");
+            Check("Personal mode shows games", w.AppItems.Any(a => a.Category == "Gaming"));
+            w.Show(MainWindow.StepSettings);
+            await Shot(w, folder, "07-personal-settings");
+            Check("Personal mode offers Windows settings", w.TweakItems.Count > 0, $"{w.TweakItems.Count} settings");
+
+            w.SetTestMode(true);
+            w.Show(MainWindow.StepRun);
+            await w.RunPlanAsync();
+            await Shot(w, folder, "08-test-mode-done");
+            Check("Test mode installed nothing and changed nothing",
+                w.PlanRows.All(r => r.State is ItemState.WouldRun or ItemState.AlreadyThere) && w.JournalCount == 0);
+
+            w.SetTestMode(false);
+            w.Show(MainWindow.StepRun);
+            await Shot(w, folder, "09-real-review");
+            await w.RunPlanAsync();
+            await Shot(w, folder, "10-real-done");
+
+            var installed = await w.InstalledAppsAsync();
+            foreach (var id in Apps)
+            {
+                var app = w.AppItems.First(a => a.Entry.Id == id).Entry;
+                Check($"Installed for real: {app.Name}", installed.Contains(app.Winget), app.Winget);
+            }
+
+            foreach (var id in Settings)
+            {
+                var t = w.TweakItems.First(x => x.Entry.Id == id).Entry;
+                Check($"Setting applied: {t.Name}", w.IsApplied(t));
+            }
+
+            Check("Undo journal has the 3 settings", w.JournalCount == Settings.Length, $"{w.JournalCount} entries");
+
+            w.Show(MainWindow.StepSettings);
+            await Shot(w, folder, "11-settings-after-run");
+            w.UndoAll();
+            await Shot(w, folder, "12-after-undo-all");
+            foreach (var id in Settings)
+            {
+                var t = w.TweakItems.First(x => x.Entry.Id == id).Entry;
+                Check($"Undo put back: {t.Name}", !w.IsApplied(t));
+            }
+
+            Check("Undo journal is empty after Undo all", w.JournalCount == 0);
+            exit = fail == 0 ? 0 : 1;
+        }
+        catch (Exception ex)
+        {
+            Check("Self-check finished without an error", false, ex.Message.ReplaceLineEndings(" "));
+            File.WriteAllText(Path.Combine(folder, "crash.txt"), ex.ToString());
+        }
+
+        report.AppendLine();
+        report.AppendLine($"**{pass} PASS, {fail} FAIL**");
+        File.WriteAllText(Path.Combine(folder, "report.md"), report.ToString());
+        if (w.LogFile is { } logFile && File.Exists(logFile))
+        {
+            File.Copy(logFile, Path.Combine(folder, "session.log"), overwrite: true);
+        }
+
+        Application.Current.Shutdown(exit);
+    }
+
+    /// <summary>Lets the window finish layout, then saves it as a PNG.</summary>
+    private static async Task Shot(Window w, string folder, string name)
+    {
+        await Task.Delay(400);
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        w.UpdateLayout();
+        if (w.Content is not FrameworkElement root || root.ActualWidth < 1)
+        {
+            return;
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(w);
+        var bitmap = new RenderTargetBitmap(
+            (int)Math.Ceiling(root.ActualWidth * dpi.DpiScaleX),
+            (int)Math.Ceiling(root.ActualHeight * dpi.DpiScaleY),
+            dpi.PixelsPerInchX,
+            dpi.PixelsPerInchY,
+            PixelFormats.Pbgra32);
+        bitmap.Render(root);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(folder, name + ".png"));
+        encoder.Save(file);
+    }
+}
