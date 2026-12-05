@@ -195,6 +195,24 @@
           <TextBlock x:Name="PcDetails" Style="{StaticResource Caption}" />
         </StackPanel>
         <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+          <Button x:Name="UpdateChip" Visibility="Collapsed" Click="OnUpdateClick" Margin="6,0,0,0" ToolTip="A newer Forge Setup is on GitHub">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="{StaticResource Molten}" CornerRadius="11" Padding="10,2">
+                  <ContentPresenter TextElement.Foreground="{StaticResource EmberFg}" TextElement.FontSize="11.5" TextElement.FontWeight="SemiBold" />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="Effect" Value="{StaticResource EmberGlow}" />
+                  </Trigger>
+                  <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="Bd" Property="Opacity" Value="0.7" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+            <TextBlock x:Name="UpdateChipText" Text="Update" />
+          </Button>
           <Border x:Name="ModeChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed">
             <TextBlock x:Name="ModeChipText" Foreground="{StaticResource Ember}" />
           </Border>
@@ -263,7 +281,15 @@
         <!-- 2. Apps -->
         <DockPanel x:Name="AppsPanel" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Load loadout" Click="OnLoadLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,0"
+                        ToolTip="Pick apps and settings from a .forge.json file" />
+                <Button Content="Save loadout" Click="OnSaveLoadout" Style="{StaticResource GhostButton}" Padding="12,5"
+                        ToolTip="Save these picks to a .forge.json file to reuse or share" />
+              </StackPanel>
+              <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+            </DockPanel>
             <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" Margin="0,2,0,0" />
             <Grid Margin="0,14,0,10">
               <Grid.ColumnDefinitions>
@@ -348,6 +374,18 @@
               <StackPanel>
                 <TextBlock Text="Test mode" FontWeight="SemiBold" />
                 <TextBlock Style="{StaticResource Sub}" Text="Shows exactly what would happen. Installs nothing and changes nothing." />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="RestoreBox" IsChecked="True" Checked="OnRunOptionChanged" Unchecked="OnRunOptionChanged" Margin="0,0,0,12" Visibility="Collapsed">
+              <StackPanel>
+                <TextBlock Text="Make a restore point first" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Text="Asks Windows for one before anything changes. If Windows can't, the run goes on: every setting has its own exact undo." />
+              </StackPanel>
+            </CheckBox>
+            <CheckBox x:Name="UpgradeAllBox" Checked="OnRunOptionChanged" Unchecked="OnRunOptionChanged" Margin="0,0,0,12">
+              <StackPanel>
+                <TextBlock Text="Also update every other app" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Text="After the installs, runs winget upgrade --all for every app winget knows on this PC." />
               </StackPanel>
             </CheckBox>
             <ProgressBar x:Name="RunProgress" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,10" />

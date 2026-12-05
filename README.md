@@ -23,6 +23,9 @@ Part of **Badcool Forge**, a family of tools for people who set up and look afte
 - **Business means business.** Company PCs never get debloat or privacy tweaks: they follow their IT's policies and keep OneDrive and Microsoft 365.
 - **Only safe registry areas.** A setting can only write to Microsoft policy keys and a few known Explorer and Start keys. A catalog that tries anything else is refused before the window opens.
 - **Never halfway.** Stop takes effect between items, never in the middle of an install. A failed setting rolls back what it already wrote.
+- **Updates itself, on your click.** At start it asks GitHub's public release list whether a newer version exists (one HTTPS request; nothing about your PC is sent). Only main and minor versions (`vX.Y`) are offered; test builds (`vX.Y.Z`, Z > 0) never are. The download is checked against its SHA-256 before it replaces the app.
+- **Loadouts.** Save your picks as a small `.forge.json` file and load them on the next PC, or start with `BadcoolForgeSetup.exe --loadout my-setup.forge.json`.
+- **Extras on the run step:** a restore point before anything changes (personal PCs), and an optional "update every other app" (`winget upgrade --all`).
 - **Local only.** Logs and the undo journal live in `C:\ProgramData\BadcoolForge\Setup`. Forge never writes to a network folder.
 
 ## Keyboard

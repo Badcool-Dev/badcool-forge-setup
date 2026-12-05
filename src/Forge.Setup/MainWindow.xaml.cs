@@ -134,6 +134,12 @@ public partial class MainWindow : Window
         GoTo(ModeStep);
         BusinessCard.Focus();
         await CheckWingetAsync();
+        _ = CleanUpOldExeAsync();
+        await CheckForUpdateAsync();
+        if (App.StartupLoadout is { } loadoutFile)
+        {
+            LoadLoadoutFrom(loadoutFile);
+        }
     }
 
     /// <summary>
@@ -514,8 +520,9 @@ public partial class MainWindow : Window
     {
         var pickedApps = apps.Where(a => a.IsChecked).Select(a => a.Entry).ToList();
         var pickedTweaks = mode == SetupMode.Personal ? tweaks.Where(t => t.IsChecked).Select(t => t.Entry).ToList() : [];
+        RestoreBox.Visibility = Vis(pickedTweaks.Count > 0);
         plan.Clear();
-        foreach (var item in SetupRunner.Plan(pickedApps, pickedTweaks))
+        foreach (var item in SetupRunner.Plan(pickedApps, pickedTweaks, CurrentExtras(pickedTweaks.Count > 0)))
         {
             var row = new PlanRow(item);
             if (item.Kind == PlanItem.App && apps.FirstOrDefault(a => a.Entry.Id == item.Id) is { IsInstalled: true })
@@ -543,7 +550,7 @@ public partial class MainWindow : Window
             .Select(p => apps.First(a => a.Entry.Id == p.Item.Id).Entry).ToList();
         var pickedTweaks = plan.Where(p => p.Item.Kind == PlanItem.Tweak)
             .Select(p => tweaks.First(t => t.Entry.Id == p.Item.Id).Entry).ToList();
-        if (pickedApps.Count + pickedTweaks.Count == 0)
+        if (plan.Count == 0)
         {
             return;
         }
@@ -580,7 +587,8 @@ public partial class MainWindow : Window
         RunSummary summary;
         try
         {
-            summary = await runner.RunAsync(pickedApps, pickedTweaks, journal, SaveJournal, InstalledNowAsync, testMode, stopper.Token);
+            summary = await runner.RunAsync(pickedApps, pickedTweaks, journal, SaveJournal, InstalledNowAsync, testMode, stopper.Token,
+                CurrentExtras(pickedTweaks.Count > 0));
         }
         finally
         {
@@ -620,6 +628,45 @@ public partial class MainWindow : Window
 
         ExplorerNote.Visibility = Vis(!testMode && s.ExplorerRestartSuggested);
         GoTo(DoneStep);
+    }
+
+    /// <summary>The extra steps picked on the run step (D-016).</summary>
+    private RunExtras CurrentExtras(bool settingsPicked) => new(
+        UpgradeAllBox.IsChecked == true,
+        settingsPicked && RestoreBox.IsChecked == true ? MakeRestorePointAsync : null);
+
+    private void OnRunOptionChanged(object sender, RoutedEventArgs e)
+    {
+        if (IsLoaded && !running && step == RunStep)
+        {
+            BuildPlan();
+            UpdateButtons();
+        }
+    }
+
+    /// <summary>Windows PowerShell's Checkpoint-Computer. Windows makes at most one restore point a day and says so.</summary>
+    private async Task<(bool Ok, string Message)> MakeRestorePointAsync()
+    {
+        var lines = new List<string>();
+        var ps = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        var code = await processes.RunAsync(ps,
+            ["-NoProfile", "-NonInteractive", "-Command", "Checkpoint-Computer -Description 'Badcool Forge Setup' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop"],
+            l => { lock (lines) { lines.Add(l); } },
+            CancellationToken.None);
+        string text;
+        lock (lines)
+        {
+            text = string.Join(" ", lines.Select(l => l.Trim()).Where(l => l.Length > 0));
+        }
+
+        if (code == 0)
+        {
+            return (true, text.Contains("1440", StringComparison.Ordinal)
+                ? "Windows already made a restore point in the last 24 hours and kept that one."
+                : "Restore point made.");
+        }
+
+        return (false, text.Length > 0 ? (text.Length > 220 ? text[..220] + "..." : text) : $"PowerShell returned {code}.");
     }
 
     private void OnTestModeChanged(object sender, RoutedEventArgs e)
@@ -833,6 +880,7 @@ public partial class MainWindow : Window
 
     private void UpdateButtons()
     {
+        UpdateChip.IsEnabled = !running;
         BackButton.IsEnabled = !running && step > ModeStep && step != DoneStep;
         var appsInPlan = plan.Any(p => p.Item.Kind == PlanItem.App);
         NextButton.IsEnabled = step switch

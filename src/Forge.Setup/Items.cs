@@ -141,7 +141,13 @@ public sealed class PlanRow(PlanItem item) : Observable
 
     public string Title => item.Title;
 
-    public string KindLabel => item.Kind == PlanItem.App ? "App" : "Setting";
+    public string KindLabel => item.Kind switch
+    {
+        PlanItem.App => "App",
+        PlanItem.Restore => "Windows",
+        PlanItem.Upgrade => "Update",
+        _ => "Setting",
+    };
 
     public ItemState State
     {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 - 2026-12-06 (on `dev`)
+- **In-app updates** (D-012): checks GitHub's releases at start, offers only newer MAJOR.MINOR versions (never test builds or pre-releases), downloads on your click, checks SHA-256, swaps and restarts.
+- **Loadouts** (D-013): Save and Load on the apps step, `--loadout file.forge.json` at start.
+- **Run extras** (D-016): restore point first (personal PCs with settings picked), optional `winget upgrade --all`.
+
 ## 0.1.0 - 2026-12-05 (preview, on `dev`)
 First public version. **Built and self-tested on Linux; the window has not run on Windows yet.**
 - Five-step wizard: who the PC is for (Business or Personal), apps, Windows settings, review and run, done. PC strip on top, activity log on the right, Forge dark theme with an ember accent, dark title bar.
