@@ -6,6 +6,7 @@
 - **Microsoft Store apps** through winget (D-017): WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+. They carry a Store badge.
 - **Ratings on every Windows setting** (D-018): safe, use with care, or expert, with the reason shown for anything not safe; Recommended only picks safe ones.
 - **AI controls:** no Recall snapshots, remove Recall, Paint's AI features off; plus no automatic device companion apps. 18 settings in all.
+- **Keep my settings** (D-019): a yellow chip when settings Forge applied were changed back (for example by a big Windows update); one click ticks just those, Forge it puts them back.
 - `docs/ROADMAP.md`: the step list from the competitor comparison.
 
 ## 0.2.0 - 2026-12-06 (on `dev`)

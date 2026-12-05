@@ -355,6 +355,22 @@ Check("A non-safe setting can't be recommended", badRating.Any(p => p.StartsWith
 Check("The Run key (start-up programs) is still refused", badRating.Any(p => p.StartsWith("r3:") && p.Contains("outside the allowed")));
 Check("A missing rating counts as safe", TweakCatalog.Parse("""{ "schema": 1, "tweaks": [ { "id": "d", "name": "D", "category": "C", "modes": ["personal"], "windows": "10+", "kind": "setting", "recommended": false, "restartExplorer": false, "about": "a", "set": [ { "hive": "HKCU", "key": "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", "name": "X", "dword": 1 } ] } ] }""").Tweaks[0].Rating == Ratings.Safe);
 
+// ---------- keep my settings (roadmap step 3) ----------
+var driftReg = new FakeRegistry();
+var driftEngine = new TweakEngine(driftReg);
+var driftJournal = new UndoJournal();
+var driftCatalog = new TweakCatalog(1, null, [tweak]);
+Check("Nothing is drifted before Forge changed anything", driftEngine.Drifted(driftCatalog, driftJournal).Count == 0);
+driftEngine.Apply(tweak, driftJournal, false);
+Check("Nothing is drifted right after applying", driftEngine.Drifted(driftCatalog, driftJournal).Count == 0);
+driftReg.Set("HKCU", @"Software\Test", "Existing", new RegValue(true, 9, null));
+Check("A value changed back is found", driftEngine.Drifted(driftCatalog, driftJournal).Select(d => d.Id).SequenceEqual(["t1"]));
+driftEngine.Apply(tweak, driftJournal, false);
+Check("Re-applying clears it", driftEngine.Drifted(driftCatalog, driftJournal).Count == 0);
+Check("Re-applying keeps the very first old value for undo", driftJournal.Entries.Count == 1 && !driftJournal.Find("t1")!.Before[0].Existed);
+var untouched = new FakeRegistry();
+Check("Settings Forge never set are never reported", new TweakEngine(untouched).Drifted(tweaks, new UndoJournal()).Count == 0);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

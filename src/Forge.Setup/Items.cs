@@ -112,6 +112,7 @@ public sealed class TweakItem(TweakEntry entry) : Observable
     private bool isChecked;
     private bool isApplied;
     private bool canUndo;
+    private bool isDrifted;
 
     public TweakEntry Entry => entry;
 
@@ -159,7 +160,21 @@ public sealed class TweakItem(TweakEntry entry) : Observable
         }
     }
 
-    public string StatusText => CanUndo ? "Set by Forge" : IsApplied ? "Already set" : "";
+    /// <summary>Forge set it, and something changed it back since.</summary>
+    public bool IsDrifted
+    {
+        get => isDrifted;
+        set
+        {
+            if (Set(ref isDrifted, value))
+            {
+                Raise(nameof(StatusText));
+                Raise(nameof(HasStatus));
+            }
+        }
+    }
+
+    public string StatusText => IsDrifted ? "Changed since Forge set it" : CanUndo ? "Set by Forge" : IsApplied ? "Already set" : "";
 
     public bool HasStatus => StatusText.Length > 0;
 }

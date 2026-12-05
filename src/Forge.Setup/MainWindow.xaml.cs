@@ -132,6 +132,7 @@ public partial class MainWindow : Window
         }
 
         LoadStats();
+        CheckDrift();
         GoTo(ModeStep);
         BusinessCard.Focus();
         await CheckWingetAsync();
@@ -339,7 +340,8 @@ public partial class MainWindow : Window
         foreach (var t in tweakCatalog!.ForMode(m, SystemInfo.Build))
         {
             var applied = SafeIsApplied(t);
-            var item = new TweakItem(t) { IsApplied = applied, CanUndo = journal.Find(t.Id) is not null, IsChecked = t.Recommended && !applied };
+            var canUndo = journal.Find(t.Id) is not null;
+            var item = new TweakItem(t) { IsApplied = applied, CanUndo = canUndo, IsDrifted = canUndo && !applied, IsChecked = t.Recommended && !applied };
             item.PropertyChanged += (_, e) =>
             {
                 if (e.PropertyName == nameof(TweakItem.IsChecked))
@@ -498,9 +500,61 @@ public partial class MainWindow : Window
         {
             t.IsApplied = SafeIsApplied(t.Entry);
             t.CanUndo = journal.Find(t.Entry.Id) is not null;
+            t.IsDrifted = t.CanUndo && !t.IsApplied;
         }
 
         RefreshUndoAll();
+        CheckDrift();
+    }
+
+    private IReadOnlyList<TweakEntry> drifted = [];
+
+    /// <summary>Roadmap step 3: settings Forge applied that something changed back. Shows a chip; never changes anything by itself.</summary>
+    internal int CheckDrift()
+    {
+        if (tweakCatalog is null)
+        {
+            return 0;
+        }
+
+        var before = drifted.Count;
+        drifted = engine.Drifted(tweakCatalog, journal);
+        DriftChip.Visibility = Vis(drifted.Count > 0);
+        DriftChipText.Text = drifted.Count == 1 ? "1 setting changed back" : $"{drifted.Count} settings changed back";
+        if (drifted.Count > 0 && drifted.Count != before)
+        {
+            log.Write($"Changed back since Forge set them: {string.Join(", ", drifted.Select(d => d.Name))}. Click the chip at the top to put them back.");
+        }
+
+        return drifted.Count;
+    }
+
+    private void OnDriftClick(object sender, RoutedEventArgs e)
+    {
+        if (running || drifted.Count == 0)
+        {
+            return;
+        }
+
+        if (mode != SetupMode.Personal)
+        {
+            ChooseMode(SetupMode.Personal);
+        }
+
+        foreach (var t in tweaks)
+        {
+            t.IsDrifted = drifted.Any(d => d.Id == t.Entry.Id);
+            t.IsChecked = t.IsDrifted;
+        }
+
+        foreach (var a in apps)
+        {
+            a.IsChecked = false;
+        }
+
+        furthest = Math.Max(furthest, SettingsStep);
+        GoTo(SettingsStep);
+        log.Write("Ticked the changed-back settings. Press Enter twice, then Forge it, to put them back.");
     }
 
     private void RefreshUndoAll() => UndoAllButton.Visibility = Vis(journal.Entries.Count > 0);

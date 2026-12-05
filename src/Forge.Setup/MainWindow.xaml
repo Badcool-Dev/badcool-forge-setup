@@ -129,7 +129,7 @@
           </StackPanel>
         </CheckBox>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-          <Border Style="{StaticResource OkBadge}" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
+          <Border x:Name="StatusBadge" Style="{StaticResource OkBadge}" Visibility="{Binding HasStatus, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding StatusText}" />
           </Border>
           <Button Content="Undo" Margin="8,0,0,0" Padding="10,2" FontSize="12" Click="OnUndoTweak" Tag="{Binding}"
@@ -137,6 +137,10 @@
         </StackPanel>
       </Grid>
       <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsDrifted}" Value="True">
+          <Setter TargetName="StatusBadge" Property="Background" Value="{StaticResource WarnBg}" />
+          <Setter TargetName="StatusBadge" Property="TextElement.Foreground" Value="{StaticResource WarnFg}" />
+        </DataTrigger>
         <DataTrigger Binding="{Binding Rating}" Value="care">
           <Setter TargetName="RatingDot" Property="Foreground" Value="{StaticResource WarnFg}" />
         </DataTrigger>
@@ -288,6 +292,22 @@
               </ControlTemplate>
             </Button.Template>
             <TextBlock x:Name="UpdateChipText" Text="Update" />
+          </Button>
+          <Button x:Name="DriftChip" Visibility="Collapsed" Click="OnDriftClick" Margin="6,0,0,0"
+                  ToolTip="Settings Forge set that were changed back, for example by a Windows update">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="Bd" Background="{StaticResource WarnBg}" BorderBrush="#4A3D18" BorderThickness="1" CornerRadius="11" Padding="10,2">
+                  <ContentPresenter TextElement.Foreground="{StaticResource WarnFg}" TextElement.FontSize="11.5" TextElement.FontWeight="SemiBold" />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource WarnFg}" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+            <TextBlock x:Name="DriftChipText" />
           </Button>
           <Border x:Name="ModeChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed">
             <TextBlock x:Name="ModeChipText" Foreground="{StaticResource Ember}" />

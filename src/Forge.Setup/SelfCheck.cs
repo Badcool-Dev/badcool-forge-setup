@@ -121,6 +121,11 @@ internal static class SelfCheck
 
             Check("Undo journal has the 3 settings", w.JournalCount == Settings.Length, $"{w.JournalCount} entries");
 
+            Check("No settings changed back right after the run", w.CheckDrift() == 0);
+
+            // Keep my settings: change one value back like a Windows update would, and see that Forge notices.
+            new WindowsRegistryStore().WriteDword("HKCU", @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "HideFileExt", 1);
+            Check("A setting changed back is noticed", w.CheckDrift() == 1);
             w.Show(MainWindow.StepSettings);
             await Shot(w, folder, "11-settings-after-run");
             w.UndoAll();

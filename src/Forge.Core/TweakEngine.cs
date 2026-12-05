@@ -76,6 +76,26 @@ public sealed class TweakEngine(IRegistryStore registry)
 {
     public bool IsApplied(TweakEntry tweak) => tweak.Set.All(s => Matches(registry.Read(s.Hive, s.Key, s.Name), s));
 
+    /// <summary>
+    /// Settings Forge applied (they're in the undo journal) that are no longer set: a big Windows update,
+    /// another tool or a person changed them back. Roadmap step 3, "Keep my settings".
+    /// </summary>
+    public IReadOnlyList<TweakEntry> Drifted(TweakCatalog catalog, UndoJournal journal) =>
+        catalog.Tweaks
+            .Where(t => journal.Find(t.Id) is not null)
+            .Where(t =>
+            {
+                try
+                {
+                    return !IsApplied(t);
+                }
+                catch
+                {
+                    return false;
+                }
+            })
+            .ToList();
+
     public TweakResult Apply(TweakEntry tweak, UndoJournal journal, bool testMode)
     {
         if (IsApplied(tweak))
