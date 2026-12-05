@@ -7,6 +7,7 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 ## 0.3
 - [x] **1. More apps, including the Microsoft Store.** Game launchers (Battle.net, Rockstar, Amazon Games, Roblox, Riot games by region, CurseForge, Playnite, Heroic, FACEIT, Medal), gaming gear (Logitech G HUB, Razer Synapse, Corsair iCUE, SteelSeries GG, MSI Afterburner), uninstallers (Revo Uninstaller, Bulk Crap Uninstaller), creative (Blender, paint.net), and Store-only apps through winget's `msstore` source (WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+).
 - [x] **2. Setting ratings and AI controls.** Every Windows setting gets a rating (safe, use with care, expert) with a reason, like O&O ShutUp10++'s traffic lights. New: remove Recall, no Recall snapshots, Paint's AI features off, no automatic device companion apps.
+- [x] **2b. Developer and AI apps.** Go, Rust, Java, Bun, Deno, PHP, Ruby, CMake, LLVM, GitHub CLI, WSL, Visual Studio, IntelliJ, PyCharm, Cursor, Windsurf, Zed, Neovim, Sublime, Android Studio, Unity, Godot, HeidiSQL, Bruno, Podman Desktop; a new AI group: ChatGPT, Claude, Claude Code, Codex CLI, Ollama, LM Studio, Jan, GPT4All, Perplexity Comet. 148 apps.
 - [ ] **3. Keep my settings.** At start, show which Forge settings Windows has put back (big updates do that) and re-apply them in one click. No background service.
 - [ ] **4. Remove built-in apps** (personal PCs only): Copilot app, Clipchamp, news, solitaire, maker apps. Undo = reinstall from the Store or winget.
 - [ ] **5. Updates page and search all of winget.** What's out of date, update the picked ones, skip a version (UniGetUI-style); search the whole winget list, not only the catalog.
@@ -21,6 +22,13 @@ Written from scratch (D-001). Revo Uninstaller's licence forbids reverse enginee
 - [ ] **Hard safety rules:** never Windows, System32, WinSxS, shared Microsoft or Common Files folders, other programs' folders, files in use, or network paths. Reinstall stays possible through winget.
 
 ## Also next
+- [ ] **Quiet apps:** turn off apps' own update nags and promos (Adobe Reader, Java, Office) through their documented policies (Ninite Pro-style).
+- [ ] **Browser AI and promos off:** Edge and Chrome AI features and sidebars through their documented policies (Win11Debloat-style).
+- [ ] **Start clean-up:** unpin promoted apps and hide Start recommendations, with undo.
+- [ ] **Resume after reboot:** if an installer restarts the PC, Forge opens again and carries on.
+- [ ] **Expert sources:** Scoop and Chocolatey for developer loadouts only, rated red like expert settings (UniGetUI-style). npm and pip stay out: they're for code libraries, and their open registries see frequent malware.
+- [ ] **Loadout gallery** on a Forge website: share a loadout by link (winstall-style).
+- [ ] **Ledger:** see every PC Forge set up (with the owner's OK for any server; Septona-free).
 - [ ] **Unattended mode for IT:** `BadcoolForgeSetup.exe --loadout office.forge.json --run --yes` sets up a PC with no clicks and writes a report.
 - [ ] **Hand-over report** for business PCs (what was installed, what was changed, what still needs a person).
 - [ ] **Ctrl+K command bar.**

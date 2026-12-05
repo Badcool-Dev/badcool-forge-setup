@@ -2,6 +2,7 @@
 
 ## 0.3.0 (in progress, on `dev`)
 - **113 apps** (was 82): Battle.net, Rockstar, Amazon Games, Roblox, VALORANT and League of Legends (EU), CurseForge, Playnite, Heroic, FACEIT, Medal; gaming gear (Logitech G HUB, Razer Synapse 4, Corsair iCUE 5, SteelSeries GG, MSI Afterburner); Revo Uninstaller and Bulk Crap Uninstaller; Blender, paint.net, iTunes; Parsec under Remote help.
+- **Developer and AI apps:** 26 developer languages and tools (Go, Rust, Java, Bun, Deno, PHP, Ruby, Visual Studio, IntelliJ, PyCharm, Cursor, Zed, Android Studio, Unity, Godot...) and a new AI group (ChatGPT, Claude, Claude Code, Codex CLI, Ollama, LM Studio, Jan, GPT4All, Perplexity Comet). 148 apps in 15 groups.
 - **Microsoft Store apps** through winget (D-017): WhatsApp, Xbox, Netflix, iCloud, Messenger, Instagram, TikTok, Prime Video, Disney+. They carry a Store badge.
 - **Ratings on every Windows setting** (D-018): safe, use with care, or expert, with the reason shown for anything not safe; Recommended only picks safe ones.
 - **AI controls:** no Recall snapshots, remove Recall, Paint's AI features off; plus no automatic device companion apps. 18 settings in all.
