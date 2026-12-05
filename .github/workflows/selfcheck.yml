@@ -25,17 +25,23 @@ jobs:
         run: dotnet publish src/Forge.Setup -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/portable
 
       - name: Install winget (not on Windows Server images)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module Microsoft.WinGet.Client -Force -Repository PSGallery -Scope AllUsers
-          Repair-WinGetPackageManager -AllUsers -Latest -Force
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            $exe = Get-ChildItem 'C:\Program Files\WindowsApps' -Filter winget.exe -Recurse -ErrorAction SilentlyContinue |
-              Where-Object FullName -like '*DesktopAppInstaller*x64*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-            $exe.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
-            $env:PATH += ';' + $exe.DirectoryName
-          }
-          winget --version
+          # Microsoft's documented way for Windows Server: the official winget release plus its x64 dependencies.
+          $d = Join-Path $env:RUNNER_TEMP 'winget'
+          gh release download -R microsoft/winget-cli -D $d -p 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle' -p 'DesktopAppInstaller_Dependencies.zip' -p '*License1.xml'
+          Expand-Archive "$d\DesktopAppInstaller_Dependencies.zip" "$d\deps"
+          $deps = Get-ChildItem "$d\deps" -Recurse -Include *.appx, *.msix | Where-Object FullName -match 'x64'
+          $deps | ForEach-Object { "dependency: $($_.Name)" }
+          $license = (Get-ChildItem $d -Filter '*License1.xml').FullName
+          Add-AppxProvisionedPackage -Online -PackagePath "$d\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -DependencyPackagePath $deps.FullName -LicensePath $license | Out-Null
+          Add-AppxPackage -Path "$d\Microsoft.DesktopAppInstaller_8wekyb3d8bbwe.msixbundle" -DependencyPath $deps.FullName -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem 'C:\Program Files\WindowsApps' -Filter winget.exe -Recurse -ErrorAction SilentlyContinue |
+            Where-Object FullName -like '*DesktopAppInstaller*x64*' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $exe) { throw 'winget.exe not found after install' }
+          $exe.DirectoryName | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          & $exe.FullName --version
 
       - name: Self-check (real installs, then undo)
         timeout-minutes: 30
