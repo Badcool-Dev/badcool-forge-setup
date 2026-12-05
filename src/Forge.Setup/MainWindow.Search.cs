@@ -156,6 +156,16 @@ public partial class MainWindow
         log.Write($"Copied a PowerShell script for {pickedApps.Count} app(s). Paste it into an administrator PowerShell window.");
     }
 
+    private void OnMoreClick(object sender, RoutedEventArgs e)
+    {
+        if (MoreButton.ContextMenu is { } menu)
+        {
+            menu.PlacementTarget = MoreButton;
+            menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+            menu.IsOpen = true;
+        }
+    }
+
     private void AddAppItem(AppItem item)
     {
         item.PropertyChanged += (_, e) =>

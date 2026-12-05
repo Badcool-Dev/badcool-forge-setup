@@ -418,24 +418,27 @@
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
             <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" Margin="0,2,0,0" />
-            <WrapPanel Margin="0,10,0,0">
-              <Button x:Name="UpdatesButton" Content="Check for updates" Click="OnCheckUpdates" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
-                      ToolTip="List apps on this PC that have a newer version" />
-              <Button Content="Copy as script" Click="OnCopyScript" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
-                      ToolTip="Copy the ticked apps as a winget PowerShell script" />
-              <Button Content="Load loadout" Click="OnLoadLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
-                      ToolTip="Pick apps and settings from a .forge.json file" />
-              <Button Content="Save loadout" Click="OnSaveLoadout" Style="{StaticResource GhostButton}" Padding="12,5" Margin="0,0,6,6"
-                      ToolTip="Save these picks to a .forge.json file to reuse or share" />
-            </WrapPanel>
+
             <Grid Margin="0,8,0,6">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
-                <Button Content="Recommended" Click="OnSelectRecommended" Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,6,0" />
-                <Button Content="None" Click="OnSelectNone" Style="{StaticResource GhostButton}" Padding="12,6" />
+                <Button x:Name="UpdatesButton" Content="Check for updates" Click="OnCheckUpdates" Style="{StaticResource GhostButton}" Padding="12,6" Margin="0,0,6,0"
+                        ToolTip="List apps on this PC that have a newer version" />
+                <Button x:Name="MoreButton" Content="More  &#x25BE;" Click="OnMoreClick" Style="{StaticResource GhostButton}" Padding="12,6">
+                  <Button.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="Tick recommended" Click="OnSelectRecommended" />
+                      <MenuItem Header="Untick all" Click="OnSelectNone" />
+                      <Separator />
+                      <MenuItem Header="Copy as winget script" Click="OnCopyScript" />
+                      <MenuItem Header="Load loadout..." Click="OnLoadLoadout" />
+                      <MenuItem Header="Save loadout..." Click="OnSaveLoadout" />
+                    </ContextMenu>
+                  </Button.ContextMenu>
+                </Button>
               </StackPanel>
               <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" />
               <TextBlock Text="Search apps    / or Ctrl+F" IsHitTestVisible="False" Foreground="{StaticResource Dim}" Margin="10,0,0,0" VerticalAlignment="Center">
@@ -454,9 +457,16 @@
             <Button x:Name="SearchAllButton" Visibility="Collapsed" Click="OnSearchAll" Style="{StaticResource GhostButton}" HorizontalAlignment="Left"
                     Padding="12,5" Margin="0,0,0,8" Foreground="{StaticResource Ember}" />
             <ItemsControl x:Name="CategoryChips" Focusable="False">
+              <ItemsControl.Template>
+                <ControlTemplate TargetType="ItemsControl">
+                  <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Padding="0,0,0,4">
+                    <ItemsPresenter />
+                  </ScrollViewer>
+                </ControlTemplate>
+              </ItemsControl.Template>
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
-                  <WrapPanel />
+                  <StackPanel Orientation="Horizontal" />
                 </ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
