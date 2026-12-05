@@ -22,6 +22,18 @@ public sealed record PlanItem(string Kind, string Id, string Title)
 {
     public const string App = "app";
     public const string Tweak = "tweak";
+    public const string Restore = "restore";
+    public const string Upgrade = "upgrade";
+
+    public static readonly PlanItem RestorePoint = new(Restore, "restore-point", "Restore point");
+    public static readonly PlanItem UpgradeAll = new(Upgrade, "upgrade-all", "Update every other app");
+}
+
+/// <summary>Optional extra steps (D-016): a restore point first, and winget upgrade --all after the apps.</summary>
+/// <param name="RestorePoint">Asks Windows for a restore point; returns whether it worked and a message.</param>
+public sealed record RunExtras(bool UpgradeAll, Func<Task<(bool Ok, string Message)>>? RestorePoint)
+{
+    public static readonly RunExtras None = new(false, null);
 }
 
 public sealed record RunSummary(int Done, int AlreadyThere, int WouldRun, int Failed, int Skipped, bool ExplorerRestartSuggested);
@@ -34,10 +46,24 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
 {
     public event Action<PlanItem, ItemState, string>? ItemChanged;
 
-    public static IReadOnlyList<PlanItem> Plan(IEnumerable<AppEntry> apps, IEnumerable<TweakEntry> settings) =>
-        apps.Select(a => new PlanItem(PlanItem.App, a.Id, a.Name))
-            .Concat(settings.Select(t => new PlanItem(PlanItem.Tweak, t.Id, t.Name)))
-            .ToList();
+    public static IReadOnlyList<PlanItem> Plan(IEnumerable<AppEntry> apps, IEnumerable<TweakEntry> settings, RunExtras? extras = null)
+    {
+        extras ??= RunExtras.None;
+        var plan = new List<PlanItem>();
+        if (extras.RestorePoint is not null)
+        {
+            plan.Add(PlanItem.RestorePoint);
+        }
+
+        plan.AddRange(apps.Select(a => new PlanItem(PlanItem.App, a.Id, a.Name)));
+        if (extras.UpgradeAll)
+        {
+            plan.Add(PlanItem.UpgradeAll);
+        }
+
+        plan.AddRange(settings.Select(t => new PlanItem(PlanItem.Tweak, t.Id, t.Name)));
+        return plan;
+    }
 
     public async Task<RunSummary> RunAsync(
         IReadOnlyList<AppEntry> apps,
@@ -46,11 +72,53 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
         Action saveJournal,
         Func<Task<IReadOnlySet<string>>> installedNow,
         bool testMode,
-        CancellationToken ct)
+        CancellationToken ct,
+        RunExtras? extras = null)
     {
+        extras ??= RunExtras.None;
         int done = 0, already = 0, would = 0, failed = 0, skipped = 0;
         var explorer = false;
         log(testMode ? "Test mode: nothing will be installed or changed." : "Run started.");
+
+        if (extras.RestorePoint is { } makeRestorePoint)
+        {
+            var item = PlanItem.RestorePoint;
+            if (ct.IsCancellationRequested)
+            {
+                skipped++;
+                Report(item, ItemState.Skipped, "Stopped before this one.");
+            }
+            else if (testMode)
+            {
+                would++;
+                Report(item, ItemState.WouldRun, "Would ask Windows for a restore point.");
+            }
+            else
+            {
+                Report(item, ItemState.Running, "Asking Windows for a restore point...");
+                (bool Ok, string Message) result;
+                try
+                {
+                    result = await makeRestorePoint();
+                }
+                catch (Exception ex)
+                {
+                    result = (false, ex.Message);
+                }
+
+                // A missing restore point never blocks the run: every Forge setting has its own exact undo.
+                if (result.Ok)
+                {
+                    done++;
+                    Report(item, ItemState.Done, result.Message);
+                }
+                else
+                {
+                    skipped++;
+                    Report(item, ItemState.Skipped, "No restore point: " + result.Message + " Settings still have their own undo.");
+                }
+            }
+        }
 
         foreach (var app in apps)
         {
@@ -110,6 +178,53 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             {
                 failed++;
                 Report(item, ItemState.Failed, $"winget returned {Winget.Hex(code)}. Look it up: {Winget.ReturnCodesDoc}");
+            }
+        }
+
+        if (extras.UpgradeAll)
+        {
+            var item = PlanItem.UpgradeAll;
+            var args = Winget.UpgradeAllArgs();
+            if (ct.IsCancellationRequested)
+            {
+                skipped++;
+                Report(item, ItemState.Skipped, "Stopped before this one.");
+            }
+            else if (testMode)
+            {
+                would++;
+                Report(item, ItemState.WouldRun, "Would run: winget " + string.Join(' ', args));
+            }
+            else
+            {
+                Report(item, ItemState.Running, "Updating every app winget knows...");
+                int code;
+                try
+                {
+                    code = await processes.RunAsync(Winget.Exe, args, line =>
+                    {
+                        if (Winget.IsWorthLogging(line))
+                        {
+                            log("  update: " + line.Trim());
+                        }
+                    }, CancellationToken.None);
+                }
+                catch (Exception ex)
+                {
+                    code = -1;
+                    log("winget couldn't start: " + ex.Message);
+                }
+
+                if (code == 0)
+                {
+                    done++;
+                    Report(item, ItemState.Done, "Every app winget can update is up to date.");
+                }
+                else
+                {
+                    failed++;
+                    Report(item, ItemState.Failed, $"winget returned {Winget.Hex(code)}; some apps may not have updated. See the activity log.");
+                }
             }
         }
 

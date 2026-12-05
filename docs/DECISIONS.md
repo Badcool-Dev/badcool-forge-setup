@@ -53,3 +53,16 @@ Why Badcool Forge Setup is the way it is. One entry per choice, newest at the bo
 - **Why:** the owner has no spare RAM for a local VM, and paid cloud trials need a card and can leave a bill. Standard GitHub runners are free and unlimited for public repos, and each run is a clean, throwaway PC, so real installs are safe.
 - **Limits:** the runner is Windows Server 2025, not Windows 11 (Widgets, taskbar alignment and some consumer features differ), and nobody sees the window live, only screenshots. A Windows 11 run by hand is still needed before `main`.
 - **Never** run `--selfcheck` on a real PC: it installs and changes things without asking.
+
+### D-012 · Versions are MAJOR.MINOR.PATCH; the updater only looks at MAJOR.MINOR (2026-12-06)
+- **Decision (owner):** MAJOR = a main release, MINOR = fixes and improvements, PATCH = test builds and tiny updates. Tags are `vX.Y.Z`. The in-app updater compares only MAJOR.MINOR, so 0.2.7 is never offered to someone on 0.2.0, but 0.3.0 is.
+- **Belt and braces:** PATCH builds (Z > 0) are published as GitHub **pre-releases**, and the updater also ignores pre-releases, drafts and releases without `BadcoolForgeSetup.exe`.
+- **How it updates:** on start it asks GitHub's release list (one HTTPS request to api.github.com, nothing about the PC is sent). If there's a newer feature release, a chip offers it. Clicking downloads the exe from the GitHub release, checks its SHA-256 against GitHub's own digest (or the release's SHA256SUMS.txt), swaps the file and restarts. Nothing downloads without a click.
+- **Limit:** both the exe and its checksum come from the same GitHub account, so the check catches broken or tampered downloads, not a stolen account. Code signing would close that gap (not done yet).
+
+### D-013 · Loadouts: picks saved as a small readable file (2026-12-06)
+- **Decision:** `*.forge.json` holds a name, the mode, app IDs and setting IDs. Save and Load buttons on the apps step, or `BadcoolForgeSetup.exe --loadout file.forge.json`. Unknown IDs are skipped and listed; a business loadout can never carry Windows settings.
+- **Why:** set up the tenth PC like the first in seconds, and share setups. It's the base for paid team kits later.
+
+### D-016 · Optional restore point and "update every other app" (2026-12-06)
+- **Decision:** two ticks on the run step. **Restore point** (personal mode, when settings are picked; on by default) asks Windows for one before anything changes; if Windows can't (System Restore off, one already made today), the run goes on, because every Forge setting has its own exact undo. **Update every other app** (off by default) runs `winget upgrade --all` after the installs.

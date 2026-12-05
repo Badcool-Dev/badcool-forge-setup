@@ -25,6 +25,13 @@ public static class Winget
         ];
     }
 
+    /// <summary>Updates every installed app winget knows (D-016).</summary>
+    public static IReadOnlyList<string> UpgradeAllArgs() =>
+    [
+        "upgrade", "--all", "--source", "winget", "--silent",
+        "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
+    ];
+
     /// <summary>One fast call that lists every installed app winget knows, as JSON.</summary>
     public static IReadOnlyList<string> ExportArgs(string outputFile) =>
         ["export", "--output", outputFile, "--source", "winget", "--accept-source-agreements"];

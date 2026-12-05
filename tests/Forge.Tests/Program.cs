@@ -222,6 +222,87 @@ cts.Cancel();
 var s6 = await runner.RunAsync(pick, pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, cts.Token);
 Check("Stop skips everything not started", s6.Skipped == pick.Count + pickTweaks.Count);
 
+// ---------- versions and updates (D-012) ----------
+Check("v1.2.3 parses", AppVersion.TryParse("v1.2.3", out var v123) && v123 == new AppVersion(1, 2, 3));
+Check("1.2 parses as 1.2.0", AppVersion.TryParse("1.2", out var v12) && v12 == new AppVersion(1, 2, 0));
+Check("v0.1.0-preview is not a release version", !AppVersion.TryParse("v0.1.0-preview", out _));
+Check("Garbage is not a version", !AppVersion.TryParse("latest", out _) && !AppVersion.TryParse("", out _));
+Check("0.3.0 is a newer feature release than 0.2.7", new AppVersion(0, 3, 0).IsNewerFeatureThan(new AppVersion(0, 2, 7)));
+Check("1.0.0 is newer than 0.9.9", new AppVersion(1, 0, 0).IsNewerFeatureThan(new AppVersion(0, 9, 9)));
+Check("0.2.7 is NOT offered over 0.2.0 (patches are ignored)", !new AppVersion(0, 2, 7).IsNewerFeatureThan(new AppVersion(0, 2, 0)));
+Check("The same version is not newer", !new AppVersion(0, 2, 0).IsNewerFeatureThan(new AppVersion(0, 2, 0)));
+
+var feed = Updates.ParseReleases("""
+[
+  { "tag_name": "v0.4.0", "prerelease": true,  "draft": false, "body": "test", "html_url": "u4", "assets": [ { "name": "BadcoolForgeSetup.exe", "browser_download_url": "https://x/4", "size": 5, "digest": "sha256:AA" } ] },
+  { "tag_name": "v0.3.1", "prerelease": false, "draft": false, "body": "fix",  "html_url": "u31", "assets": [ { "name": "BadcoolForgeSetup.exe", "browser_download_url": "https://x/31", "size": 7, "digest": "sha256:BBBB" } ] },
+  { "tag_name": "v0.3.0", "prerelease": false, "draft": false, "body": "new",  "html_url": "u3", "assets": [ { "name": "BadcoolForgeSetup.exe", "browser_download_url": "https://x/3", "size": 6 } ] },
+  { "tag_name": "v0.5.0", "prerelease": false, "draft": true,  "body": "draft","html_url": "u5", "assets": [ { "name": "BadcoolForgeSetup.exe", "browser_download_url": "https://x/5", "size": 6 } ] },
+  { "tag_name": "v0.6.0", "prerelease": false, "draft": false, "body": "noexe","html_url": "u6", "assets": [] },
+  { "tag_name": "v0.1.0-preview", "prerelease": true, "draft": false, "body": "", "html_url": "u1", "assets": [] }
+]
+""");
+Check("Release list is read", feed.Count == 6 && feed[1].Exe is { Size: 7, Sha256: "bbbb" });
+var offered = Updates.PickUpdate(new AppVersion(0, 2, 0), feed);
+Check("Updater skips pre-releases, drafts and releases without the exe", offered?.Tag == "v0.3.1", offered?.Tag ?? "none");
+Check("Updater offers nothing when already on that feature version", Updates.PickUpdate(new AppVersion(0, 3, 0), feed) is null);
+Check("Updater ignores an empty or broken list", Updates.ParseReleases("{}").Count == 0);
+Check("A hash is found in SHA256SUMS.txt", Updates.HashFromSums("e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0  BadcoolForgeSetup.exe\n", "BadcoolForgeSetup.exe") == "e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0e638abc0");
+Check("A missing file has no hash", Updates.HashFromSums("abc  other.exe", "BadcoolForgeSetup.exe") is null);
+Check("SHA-256 is computed correctly", Updates.Sha256Hex(new MemoryStream("abc"u8.ToArray())) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+
+// ---------- loadouts (D-013) ----------
+var lo = Loadout.Create("Gaming rig", SetupMode.Personal, ["7zip", "steam", "nope"], ["file-extensions", "ghost"], "0.2.0");
+var lo2 = Loadout.Parse(lo.ToJson());
+Check("A loadout survives save and load", lo2.Name == "Gaming rig" && lo2.ModeValue == SetupMode.Personal && lo2.Apps.Count == 3 && lo2.Settings.Count == 2);
+var (loErr, loUnknown) = lo2.Check(apps, tweaks);
+Check("A valid loadout has no errors", loErr.Count == 0, string.Join(" | ", loErr));
+Check("Unknown apps and settings are listed, not fatal", loUnknown.Contains("app nope") && loUnknown.Contains("setting ghost") && loUnknown.Count == 2, string.Join(",", loUnknown));
+Check("A business loadout never carries settings", Loadout.Create("Office", SetupMode.Business, ["chrome"], ["file-extensions"], "0.2.0").Settings.Count == 0);
+var badLo = Loadout.Parse("""{ "schema": 1, "name": "x", "mode": "business", "apps": ["steam"], "settings": ["file-extensions"] }""");
+var (badErr, badUnknown) = badLo.Check(apps, tweaks);
+Check("A business loadout with settings is refused", badErr.Any(e => e.Contains("business")));
+Check("A personal-only app in a business loadout is reported", badUnknown.Contains("app steam"));
+Check("An unknown mode is refused", Loadout.Parse("""{ "schema": 1, "name": "x", "mode": "gaming", "apps": [], "settings": [] }""").Check(apps, tweaks).Errors.Count > 0);
+
+// ---------- local stats ----------
+var st = new ForgeStats();
+Check("First real run is a personal best", st.RecordRun(200));
+Check("A slower run is not a best", !st.RecordRun(250) && st.BestSeconds == 200);
+Check("A faster run is a new best", st.RecordRun(150) && st.BestSeconds == 150 && st.Runs == 3);
+st.Used("enter"); st.Used("enter");
+Check("A shortcut isn't learned after 2 uses", !st.Learned("enter"));
+st.Used("enter");
+Check("A shortcut is learned after 3 uses", st.Learned("enter"));
+Check("Durations read like a person wrote them", ForgeStats.Duration(192) == "3 min 12 s" && ForgeStats.Duration(48.4) == "48 s");
+var statsFile = Path.Combine(Path.GetTempPath(), "forge-stats-" + Guid.NewGuid().ToString("N") + ".json");
+st.Save(statsFile);
+var st2 = ForgeStats.Load(statsFile);
+Check("Stats survive save and load", st2.Runs == 3 && st2.BestSeconds == 150 && st2.Learned("enter"));
+File.WriteAllText(statsFile, "{ broken");
+Check("Broken stats start fresh instead of crashing", ForgeStats.Load(statsFile).Runs == 0);
+File.Delete(statsFile);
+
+// ---------- restore point and update-all (D-016) ----------
+var restoreCalls = 0;
+var extras = new RunExtras(true, () => { restoreCalls++; return Task.FromResult((true, "Restore point made.")); });
+var planX = SetupRunner.Plan(pick2(), pickTweaks, extras);
+Check("Plan order: restore point, apps, update all, settings",
+    planX[0].Kind == PlanItem.Restore && planX[planX.Count - pickTweaks.Count - 1].Kind == PlanItem.Upgrade && planX[^1].Kind == PlanItem.Tweak);
+var procX = new FakeProcesses();
+var runX = new SetupRunner(procX, new TweakEngine(new FakeRegistry()), _ => { });
+var testX = await runX.RunAsync(pick2(), pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), true, CancellationToken.None, extras);
+Check("Test mode makes no restore point and updates nothing", restoreCalls == 0 && procX.Calls.Count == 0 && testX.WouldRun == pick2().Count + pickTweaks.Count + 2);
+var liveX = await runX.RunAsync(pick2(), pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None, extras);
+Check("Live run makes the restore point once", restoreCalls == 1);
+Check("Live run calls winget upgrade --all once, after the installs", procX.Calls.Count == pick2().Count + 1 && procX.Calls[^1].Args.SequenceEqual(Winget.UpgradeAllArgs()));
+var noRestore = new RunExtras(false, () => Task.FromResult((false, "System Restore is off.")));
+var liveY = await new SetupRunner(new FakeProcesses(), new TweakEngine(new FakeRegistry()), _ => { })
+    .RunAsync([], pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None, noRestore);
+Check("A failed restore point doesn't stop the settings", liveY.Skipped == 1 && liveY.Done == pickTweaks.Count);
+
+IReadOnlyList<AppEntry> pick2() => business.Where(a => a.RecommendedFor(SetupMode.Business)).Take(2).ToList();
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;
