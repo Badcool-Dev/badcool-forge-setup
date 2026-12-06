@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (in progress, on `dev`)
+## 0.4.0 - 2026-12-06 (on `dev`, not released yet: waiting for the hand test in docs/TESTING-ON-WINDOWS.md)
 - **Clean uninstall** (D-022): uninstall any program, then rated leftovers (folders, shortcuts, registry keys) move to a **14-day quarantine** with Restore; deleted for good on the first start after day 14, or with Delete now. Hard blocks keep Windows, Microsoft, Common Files and profiles safe.
 - **Resume after restart** (D-023): an unfinished run comes back on the run step at the next sign-in and carries on by itself after a 10-second countdown (Esc or a click stops it).
 - **Install winget** chip when winget is missing (from aka.ms/getwinget, after you confirm).

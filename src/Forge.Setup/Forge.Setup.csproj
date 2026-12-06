@@ -12,7 +12,7 @@
     <RootNamespace>BadcoolForge.Setup</RootNamespace>
     <AssemblyName>BadcoolForgeSetup</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Product>Badcool Forge Setup</Product>
     <Company>Badcool Forge</Company>
     <Copyright>Copyright 2026 Badcool Forge</Copyright>

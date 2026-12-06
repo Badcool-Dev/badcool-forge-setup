@@ -14,7 +14,7 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 - [x] **6. Copy as winget script.** (The offline Forge kit moved to 0.4: winget only installs from local files after a setting change, which needs its own design with undo.)
 - [ ] **6b. Offline Forge kit (now 0.5):** read each winget manifest and run the saved installer with its silent switches, because winget install downloads again. A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
 
-## 0.4: Clean uninstall (our own, Revo-style)
+## 0.4: Clean uninstall (our own, Revo-style) - done on `dev`, release after the hand test
 Written from scratch (D-001). Revo Uninstaller's licence forbids reverse engineering, so its code is never opened or copied; we learn from what it *does*, from public Windows documentation, and from Bulk Crap Uninstaller's open-source code (Apache 2.0, legal to read).
 - [x] **Pick an installed program** from Windows' own uninstall list (machine and user, 64- and 32-bit) and winget's list.
 - [x] **Uninstall** with the program's own quiet uninstaller or winget; restore point first if asked.
