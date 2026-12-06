@@ -674,21 +674,25 @@
               <ListBox x:Name="LeftoverList" ItemTemplate="{StaticResource LeftoverTemplate}" VirtualizingPanel.ScrollUnit="Pixel" />
             </DockPanel>
             <ListBox x:Name="BatchList" ItemTemplate="{StaticResource BatchTemplate}" Visibility="Collapsed" VirtualizingPanel.ScrollUnit="Pixel" />
-            <Border x:Name="UninstallEmpty" Visibility="Collapsed" VerticalAlignment="Top" HorizontalAlignment="Left" Margin="0,8,0,0"
+            <Border x:Name="UninstallEmpty" Visibility="Collapsed" VerticalAlignment="Top" Margin="0,8,0,0"
                     Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="22,20">
-              <StackPanel Orientation="Horizontal">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
                 <Grid Width="56" Height="56" Margin="0,0,18,0" VerticalAlignment="Top">
                   <Ellipse Fill="{StaticResource SteelTile}" Stroke="{StaticResource EmberLine}" StrokeThickness="1.5" />
                   <Path Data="M 12,2 L 21,6 L 21,12 C 21,17 17,20.5 12,22 C 7,20.5 3,17 3,12 L 3,6 Z M 8,12 L 11,15 L 16,9"
                         Stroke="{StaticResource Ember}" StrokeThickness="1.6" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                         Width="26" Height="26" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
-                <StackPanel MaxWidth="420">
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock x:Name="UninstallEmptyTitle" Text="Nothing in quarantine" FontSize="16" FontWeight="SemiBold" />
                   <TextBlock x:Name="UninstallEmptyText" Style="{StaticResource Sub}" Margin="0,4,0,0"
                              Text="When Clean uninstall moves leftovers here, they wait 14 days so you can put them back. After that they're deleted for good." />
                 </StackPanel>
-              </StackPanel>
+              </Grid>
             </Border>
           </Grid>
         </DockPanel>
