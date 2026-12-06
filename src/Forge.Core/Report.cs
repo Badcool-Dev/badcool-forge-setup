@@ -57,10 +57,10 @@ public sealed record HandOverReport(
             switch (l.State)
             {
                 case ItemState.Failed:
-                    list.Add($"{l.Title} failed{(l.Detail.Length > 0 ? ": " + l.Detail : ".")}");
+                    list.Add(l.Detail.Length > 0 ? $"{l.Title} failed: {l.Detail}" : $"{l.Title} failed.");
                     break;
                 case ItemState.Skipped:
-                    list.Add($"{l.Title} was skipped{(l.Detail.Length > 0 ? ": " + l.Detail : ".")}");
+                    list.Add(l.Detail.Length > 0 ? $"{l.Title}: {l.Detail}" : $"{l.Title} was skipped.");
                     break;
                 case ItemState.Waiting or ItemState.Running:
                     list.Add($"{l.Title} was not finished (the run was stopped).");
@@ -194,6 +194,6 @@ public sealed record HandOverReport(
         ".counts{display:flex;gap:12px;margin:18px 0}.count{flex:1;border:1px solid #ddd;border-radius:8px;padding:10px 12px}" +
         ".count b{display:block;font-size:24px}.count span{font-size:12px;color:#6b6560}" +
         ".ok{color:#1f7a3a}.bad{color:#b3261e;font-weight:600}.warn{color:#9a6400}" +
-        ".needs li{margin:4px 0}footer{margin-top:40px;font-size:13px;color:#6b6560}" +
+        ".needs li{margin:4px 0;font-size:14px}footer{margin-top:40px;font-size:13px;color:#6b6560}" +
         "@media print{body{margin:0}}";
 }
