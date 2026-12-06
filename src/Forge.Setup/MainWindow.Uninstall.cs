@@ -98,8 +98,24 @@ public partial class MainWindow
 
     private void OnUninstallSearch(object sender, System.Windows.Controls.TextChangedEventArgs e) => programsView?.Refresh();
 
+    /// <summary>A finished-looking empty page instead of a blank list.</summary>
+    private void ShowEmpty(bool show, string title = "", string text = "")
+    {
+        UninstallEmpty.Visibility = Vis(show);
+        if (show)
+        {
+            UninstallEmptyTitle.Text = title;
+            UninstallEmptyText.Text = text;
+        }
+    }
+
+    private void ShowQuarantineEmptyIfNeeded() =>
+        ShowEmpty(batches.Count == 0, "Nothing in quarantine",
+            "When Clean uninstall moves leftovers here, they wait 14 days so you can put them back. After that they're deleted for good.");
+
     private void ShowProgramsTab()
     {
+        ShowEmpty(false);
         ProgramsTab.IsChecked = true;
         ProgramList.Visibility = Visibility.Visible;
         UninstallSearchRow.Visibility = Visibility.Visible;
@@ -121,6 +137,7 @@ public partial class MainWindow
             LeftoverPanel.Visibility = Visibility.Collapsed;
             BatchList.Visibility = Visibility.Visible;
             RefreshBatches();
+            ShowQuarantineEmptyIfNeeded();
         }
         else
         {
@@ -178,6 +195,18 @@ public partial class MainWindow
             ProgramList.Visibility = Visibility.Collapsed;
             UninstallSearchRow.Visibility = Visibility.Collapsed;
             LeftoverPanel.Visibility = Visibility.Visible;
+            LeftoverList.Visibility = Vis(found.Count > 0);
+            ShowEmpty(found.Count == 0, "Nothing left behind",
+                $"{item.Name}'s uninstaller cleaned up after itself. Nothing to quarantine.");
+            if (found.Count == 0)
+            {
+                UninstallEmpty.Margin = new Thickness(0, 90, 0, 0);
+            }
+            else
+            {
+                UninstallEmpty.Margin = new Thickness(0, 8, 0, 0);
+            }
+
             log.Write(LeftoverTitle.Text);
         }
         finally
@@ -216,6 +245,8 @@ public partial class MainWindow
         leftovers.Clear();
         RefreshBatches();
         QuarantineTab.IsChecked = true;
+        UninstallEmpty.Margin = new Thickness(0, 8, 0, 0);
+        ShowQuarantineEmptyIfNeeded();
         return batch.Items.Count;
     }
 
@@ -251,6 +282,7 @@ public partial class MainWindow
         var problems = Quarantine.Restore(id);
         log.Write(problems.Count == 0 ? "Put back where it came from." : "Put back, except: " + string.Join(" ", problems));
         RefreshBatches();
+        ShowQuarantineEmptyIfNeeded();
         return problems;
     }
 
@@ -267,6 +299,7 @@ public partial class MainWindow
             Quarantine.DeleteNow(b.Batch.Id);
             log.Write($"Leftovers of {b.Program} deleted for good.");
             RefreshBatches();
+            ShowQuarantineEmptyIfNeeded();
         }
     }
 
