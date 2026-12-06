@@ -180,6 +180,14 @@ internal static class SelfCheck
                         string.Join(" ", problems));
                 }
             }
+            // ---- 0.4 resume after reboot: a run that stopped halfway comes back ticked, never auto-run
+            new ResumeState { Mode = ModeKeys.Personal, Apps = ["7zip"], Settings = ["end-task"], Started = DateTimeOffset.Now }.Save(w.ResumeFile);
+            var resumed = await w.CheckResumeAsync();
+            await Shot(w, folder, "17-resume-after-restart");
+            Check("An unfinished run is put back on the run step, not started", resumed && w.PlanRows.Any(r => r.Item.Id == "7zip") && w.PlanRows.All(r => r.State == ItemState.Waiting),
+                string.Join(", ", w.PlanRows.Select(r => r.Item.Id)));
+            ResumeState.Clear(w.ResumeFile);
+
             exit = fail == 0 ? 0 : 1;
         }
         catch (Exception ex)

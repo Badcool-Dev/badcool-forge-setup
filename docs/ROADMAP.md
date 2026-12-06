@@ -12,7 +12,7 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 - [x] **4. Remove built-in apps** (personal PCs only): Copilot app, Clipchamp, news, solitaire, maker apps. Undo = reinstall from the Store or winget.
 - [x] **5. Updates list and search all of winget.** What's out of date, update the picked ones, skip a version (UniGetUI-style); search the whole winget list, not only the catalog.
 - [x] **6. Copy as winget script.** (The offline Forge kit moved to 0.4: winget only installs from local files after a setting change, which needs its own design with undo.)
-- [ ] **6b. (was 6) Offline Forge kit, see 0.4.** A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
+- [ ] **6b. Offline Forge kit (now 0.5):** read each winget manifest and run the saved installer with its silent switches, because winget install downloads again. A loadout as a PowerShell script for IT people (winstall-style); a folder of downloaded installers to set up many PCs fast (Ninite Pro-style).
 
 ## 0.4: Clean uninstall (our own, Revo-style)
 Written from scratch (D-001). Revo Uninstaller's licence forbids reverse engineering, so its code is never opened or copied; we learn from what it *does*, from public Windows documentation, and from Bulk Crap Uninstaller's open-source code (Apache 2.0, legal to read).
@@ -26,14 +26,14 @@ Written from scratch (D-001). Revo Uninstaller's licence forbids reverse enginee
 - [ ] **Quiet apps:** turn off apps' own update nags and promos (Adobe Reader, Java, Office) through their documented policies (Ninite Pro-style).
 - [ ] **Browser AI and promos off:** Edge and Chrome AI features and sidebars through their documented policies (Win11Debloat-style).
 - [ ] **Start clean-up:** unpin promoted apps and hide Start recommendations, with undo.
-- [ ] **Resume after reboot:** if an installer restarts the PC, Forge opens again and carries on.
+- [x] **Resume after reboot:** if an installer restarts the PC, Forge opens again and carries on.
 - [ ] **Expert sources:** Scoop and Chocolatey for developer loadouts only, rated red like expert settings (UniGetUI-style). npm and pip stay out: they're for code libraries, and their open registries see frequent malware.
 - [ ] **Loadout gallery** on a Forge website: share a loadout by link (winstall-style).
 - [ ] **Ledger:** see every PC Forge set up (with the owner's OK for any server; Septona-free).
 - [ ] **Unattended mode for IT:** `BadcoolForgeSetup.exe --loadout office.forge.json --run --yes` sets up a PC with no clicks and writes a report.
 - [ ] **Hand-over report** for business PCs (what was installed, what was changed, what still needs a person).
 - [ ] **Ctrl+K command bar.**
-- [ ] **No winget on the PC?** Offer to install it (Microsoft's App Installer) instead of stopping.
+- [x] **No winget on the PC?** Offer to install it (Microsoft's App Installer) instead of stopping.
 - [ ] **Greek and other languages**, light theme, screen-reader labels.
 - [ ] **Code signing** (owner's decision and cost; removes the SmartScreen warning, protects updates).
 - [ ] **A run by hand on Windows 11** before `main`.

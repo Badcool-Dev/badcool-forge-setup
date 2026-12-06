@@ -526,6 +526,25 @@ var (batch2, _) = store2.Add("Notepad++", [new Leftover(FindKind.Folder, leftove
 Check("On day 14 the next start deletes it for good", store2.Purge(t0.AddDays(14)) == 1 && !Directory.Exists(Path.Combine(qBase, "Q", batch2.Id)) && !Directory.Exists(leftoverDir));
 Directory.Delete(qBase, recursive: true);
 
+// ---------- resume after reboot (0.4, D-023) ----------
+var rs = new ResumeState { Mode = ModeKeys.Personal, Apps = ["7zip", "vlc"], Settings = ["file-extensions"], Remove = ["news"], UpgradeAll = true, Started = t0 };
+var rsFile = Path.Combine(Path.GetTempPath(), "forge-resume-" + Guid.NewGuid().ToString("N") + ".json");
+rs.Save(rsFile);
+var rs2 = ResumeState.Load(rsFile)!;
+Check("Resume state survives a restart", rs2.Apps.SequenceEqual(["7zip", "vlc"]) && rs2.Settings.Count == 1 && rs2.Remove.Count == 1 && rs2.UpgradeAll && rs2.ModeValue == SetupMode.Personal);
+rs2.Finished(new PlanItem(PlanItem.App, "7zip", "7-Zip"));
+rs2.Finished(new PlanItem(PlanItem.Tweak, "file-extensions", "x"));
+rs2.Finished(PlanItem.UpgradeAll);
+Check("Finished items are never resumed", rs2.Apps.SequenceEqual(["vlc"]) && rs2.Settings.Count == 0 && !rs2.UpgradeAll && !rs2.IsEmpty);
+rs2.Finished(new PlanItem(PlanItem.App, "vlc", "VLC"));
+rs2.Finished(new PlanItem(PlanItem.Remove, "news", "Remove News"));
+Check("Nothing left means nothing to resume", rs2.IsEmpty);
+Check("A run that stopped days ago isn't resumed", rs.IsStale(t0.AddDays(4)) && !rs.IsStale(t0.AddHours(30)));
+File.WriteAllText(rsFile, "{ broken");
+Check("A broken resume file is ignored, not a crash", ResumeState.Load(rsFile) is null);
+ResumeState.Clear(rsFile);
+Check("Clearing removes the file", !File.Exists(rsFile) && ResumeState.Load(rsFile) is null);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

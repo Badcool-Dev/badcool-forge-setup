@@ -409,6 +409,20 @@
           <Border x:Name="ModeChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed">
             <TextBlock x:Name="ModeChipText" Foreground="{StaticResource Ember}" />
           </Border>
+          <Border x:Name="ResumeChip" Style="{StaticResource StripChip}" BorderBrush="{StaticResource EmberLine}" Visibility="Collapsed"
+                  ToolTip="A run didn't finish, probably because of a restart. What's left is ticked on the run step.">
+            <TextBlock Text="Resumed after restart" Foreground="{StaticResource Ember}" />
+          </Border>
+          <Button x:Name="InstallWingetButton" Visibility="Collapsed" Click="OnInstallWinget" Margin="6,0,0,0" ToolTip="Download Microsoft's App Installer (winget) and install it">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border Background="{StaticResource Molten}" CornerRadius="11" Padding="10,2">
+                  <ContentPresenter TextElement.Foreground="{StaticResource EmberFg}" TextElement.FontSize="11.5" TextElement.FontWeight="SemiBold" />
+                </Border>
+              </ControlTemplate>
+            </Button.Template>
+            <TextBlock x:Name="InstallWingetText" Text="Install winget" />
+          </Button>
           <Border x:Name="WingetChip" Style="{StaticResource StripChip}">
             <TextBlock x:Name="WingetChipText" Text="winget: checking" />
           </Border>

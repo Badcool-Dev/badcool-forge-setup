@@ -144,6 +144,10 @@ public partial class MainWindow : Window
         {
             LoadLoadoutFrom(loadoutFile);
         }
+        else if (App.SelfCheckFolder is null)
+        {
+            await CheckResumeAsync();
+        }
     }
 
     /// <summary>
@@ -235,6 +239,7 @@ public partial class MainWindow : Window
 
         WingetChipText.Text = wingetOk ? $"winget {first}" : "winget missing";
         WingetChip.BorderBrush = (Brush)FindResource(wingetOk ? "Line" : "BadFg");
+        InstallWingetButton.Visibility = Vis(!wingetOk);
         if (!wingetOk)
         {
             log.Write("winget isn't working. Install or update App Installer from the Microsoft Store, then open Forge Setup again.");
@@ -640,6 +645,8 @@ public partial class MainWindow : Window
             return;
         }
 
+        BeginResume(pickedApps, pickedTweaks, PickedBloat(), UpgradeAllBox.IsChecked == true);
+        ResumeChip.Visibility = Visibility.Collapsed;
         running = true;
         runStarted = DateTime.Now;
         stopper = new CancellationTokenSource();
@@ -659,6 +666,10 @@ public partial class MainWindow : Window
 
             row.State = state;
             row.Detail = detail;
+            if (state is not (ItemState.Running or ItemState.WouldRun))
+            {
+                ResumeItemFinished(item);
+            }
             if (state == ItemState.Running)
             {
                 PlanList.ScrollIntoView(row);
@@ -682,6 +693,7 @@ public partial class MainWindow : Window
         }
         finally
         {
+            EndResume();
             running = false;
             TestModeBox.IsEnabled = true;
             stopper.Dispose();
