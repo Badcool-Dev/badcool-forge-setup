@@ -88,9 +88,12 @@ public static class LeftoverRules
 
     public static bool IsGuid(string s) => Guid.TryParse(s.Trim('{', '}'), out _) && s.StartsWith('{') && s.EndsWith('}');
 
-    /// <summary>Letters and digits only, lower case: "Notepad++ (64-bit)" -> "notepad64bit".</summary>
+    /// <summary>
+    /// Letters, digits, + and # only, lower case: "Notepad++ (64-bit)" -> "notepad++64bit". Keeping + and # stops
+    /// "Notepad++" from matching Windows' own "Notepad" (a bug the Windows self-check caught).
+    /// </summary>
     public static string Normalize(string name) =>
-        new(name.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant).ToArray());
+        new(name.Where(c => char.IsLetterOrDigit(c) || c is '+' or '#').Select(char.ToLowerInvariant).ToArray());
 
     /// <summary>
     /// The program's name with version and bitness noise removed, used for matching folders:
@@ -98,10 +101,19 @@ public static class LeftoverRules
     /// </summary>
     public static string Stem(string name)
     {
+        return string.Concat(StemWords(name));
+    }
+
+    /// <summary>The stem as normalized words: "VLC media player" -> vlc, media, player.</summary>
+    public static IReadOnlyList<string> StemWords(string name)
+    {
         var cut = name.IndexOfAny(['(', ',']);
         var head = cut > 2 ? name[..cut] : name;
-        var words = head.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !IsNoise(w));
-        return Normalize(string.Join(' ', words));
+        return head.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(w => !IsNoise(w))
+            .Select(Normalize)
+            .Where(w => w.Length > 0)
+            .ToList();
 
         // Version numbers (24.09, v3.0.21) and bitness (x64, 64-bit) say nothing about which folder is the program's.
         static bool IsNoise(string w)
@@ -125,9 +137,24 @@ public static class LeftoverRules
             return false;
         }
 
-        var stem = Stem(program.Name);
-        var full = Normalize(program.Name);
-        return f == stem || f == full || (stem.Length >= 4 && stem.StartsWith(f, StringComparison.Ordinal) && f.Length * 2 >= stem.Length);
+        var words = StemWords(program.Name);
+        var stem = string.Concat(words);
+        if (f == stem || f == Normalize(program.Name))
+        {
+            return true;
+        }
+
+        // Whole leading words only ("VLC media" for "VLC media player"), and at least half the name.
+        for (var k = 1; k < words.Count; k++)
+        {
+            var lead = string.Concat(words.Take(k));
+            if (f == lead && lead.Length * 2 >= stem.Length)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -160,7 +187,18 @@ public static class LeftoverRules
             return true;
         }
 
+        // Shortcuts live under ...\Microsoft\Windows\Start Menu\Programs; judge only what's below Programs.
         var parts = p.Split('\\', '/');
+        var programs = Array.FindIndex(parts, s => s.Equals("Programs", StringComparison.OrdinalIgnoreCase));
+        if (programs > 0 && parts[programs - 1].Equals("Start Menu", StringComparison.OrdinalIgnoreCase))
+        {
+            parts = parts[(programs + 1)..];
+            if (parts.Length == 0)
+            {
+                return true;
+            }
+        }
+
         if (parts.Any(s => s.Equals("WindowsApps", StringComparison.OrdinalIgnoreCase) || s.Equals("WinSxS", StringComparison.OrdinalIgnoreCase)
             || s.Equals("Common Files", StringComparison.OrdinalIgnoreCase) || s.StartsWith("Microsoft", StringComparison.OrdinalIgnoreCase)))
         {

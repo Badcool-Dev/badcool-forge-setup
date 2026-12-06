@@ -159,7 +159,7 @@ internal static class UninstallParts
                 continue;
             }
 
-            foreach (var lnk in links.Where(l => LeftoverRules.FolderMatches(Path.GetFileNameWithoutExtension(l), p)))
+            foreach (var lnk in links.Where(l => LeftoverRules.FolderMatches(Path.GetFileNameWithoutExtension(l), p) && !LeftoverRules.IsProtected(l, roots)))
             {
                 var (rating, why) = LeftoverRules.Rate(FindKind.Shortcut, lnk, roots, false);
                 found[lnk] = new Leftover(FindKind.Shortcut, lnk, rating, why, new FileInfo(lnk).Length);

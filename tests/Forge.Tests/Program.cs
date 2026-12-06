@@ -474,7 +474,7 @@ Check("Quiet uninstall is preferred", npp.UninstallCommand() is { Quiet: true, F
 var msi = npp with { MsiProductCode = "{23170F69-40C1-2702-2409-000001000000}" };
 Check("MSI products use msiexec /x quietly", msi.UninstallCommand() is { File: "msiexec.exe", Arguments: "/x {23170F69-40C1-2702-2409-000001000000} /qn /norestart" });
 Check("Unquoted commands split at .exe", CommandLine.Split(@"C:\Program Files (x86)\App\unins000.exe /SILENT") is { File: @"C:\Program Files (x86)\App\unins000.exe", Arguments: "/SILENT" });
-Check("A program name loses versions and bitness", LeftoverRules.Stem("Notepad++ (64-bit x64)") == "notepad" && LeftoverRules.Stem("7-Zip 24.09 (x64)") == "7zip" && LeftoverRules.Stem("VLC media player") == "vlcmediaplayer");
+Check("A program name loses versions and bitness", LeftoverRules.Stem("Notepad++ (64-bit x64)") == "notepad++" && LeftoverRules.Stem("7-Zip 24.09 (x64)") == "7zip" && LeftoverRules.Stem("VLC media player") == "vlcmediaplayer");
 Check("Its own folder matches", LeftoverRules.FolderMatches("Notepad++", npp));
 Check("A general folder never matches", !LeftoverRules.FolderMatches("Microsoft", npp) && !LeftoverRules.FolderMatches("Google", npp) && !LeftoverRules.FolderMatches("Temp", npp));
 Check("A short or unrelated folder doesn't match", !LeftoverRules.FolderMatches("Not", npp) && !LeftoverRules.FolderMatches("Paint.NET", npp));
@@ -488,6 +488,9 @@ Check("A whole user profile and network paths are protected", LeftoverRules.IsPr
 Check("A program's own folder is not protected", !LeftoverRules.IsProtected(@"C:\Program Files\Notepad++", win) && !LeftoverRules.IsProtected(@"C:\Users\me\AppData\Roaming\Notepad++", win));
 Check("Program files are safe, personal data needs care", LeftoverRules.Rate(FindKind.Folder, @"C:\Program Files\Notepad++", win, false).Rating == Ratings.Safe && LeftoverRules.Rate(FindKind.Folder, @"C:\Users\me\AppData\Roaming\Notepad++", win, false).Rating == Ratings.Care && LeftoverRules.Rate(FindKind.RegistryKey, @"HKCU\Software\X", win, false).Rating == Ratings.Care);
 
+Check("Notepad++ never matches Windows' own Notepad", !LeftoverRules.FolderMatches("Notepad", npp) && LeftoverRules.FolderMatches("Notepad++", npp));
+Check("A program's Start menu shortcut is not protected", !LeftoverRules.IsProtected(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Notepad++.lnk", win));
+Check("Microsoft's own Start menu shortcuts stay protected", LeftoverRules.IsProtected(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\Microsoft Edge.lnk", win) && LeftoverRules.IsProtected(@"C:\ProgramData\Microsoft\Windows\Start Menu\Programs", win));
 // The quarantine itself, on real folders in a temp directory.
 var qBase = Path.Combine(Path.GetTempPath(), "forge-q-" + Guid.NewGuid().ToString("N"));
 var fakeRoots = new KnownRoots(Path.Combine(qBase, "Windows"), Path.Combine(qBase, "PF"), null, Path.Combine(qBase, "PD"), Path.Combine(qBase, "Users"), Path.Combine(qBase, "Users", "me"), Path.Combine(qBase, "Users", "me", "Roaming"), Path.Combine(qBase, "Users", "me", "Local"));

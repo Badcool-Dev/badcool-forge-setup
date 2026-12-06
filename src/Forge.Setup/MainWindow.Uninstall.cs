@@ -229,7 +229,7 @@ public partial class MainWindow
 
         BatchList.ItemsSource = batches;
         QuarantineTab.Content = batches.Count > 0 ? $"Quarantine ({batches.Count})" : "Quarantine";
-        UninstallRailButton.Content = batches.Count > 0 ? $"Clean uninstall  ·  {batches.Count} in quarantine" : "Clean uninstall";
+        UninstallRailButton.Content = batches.Count > 0 ? $"Clean uninstall ({batches.Count})" : "Clean uninstall";
     }
 
     private void OnRestoreBatch(object sender, RoutedEventArgs e)
