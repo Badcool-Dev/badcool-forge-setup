@@ -25,6 +25,7 @@ Part of **Badcool Forge**, a family of tools for people who set up and look afte
 - **Never halfway.** Stop takes effect between items, never in the middle of an install. A failed setting rolls back what it already wrote.
 - **Updates itself, on your click.** At start it asks GitHub's public release list whether a newer version exists (one HTTPS request; nothing about your PC is sent). Only main and minor versions (`vX.Y`) are offered; test builds (`vX.Y.Z`, Z > 0) never are. The download is checked against its SHA-256 before it replaces the app.
 - **Loadouts.** Save your picks as a small `.forge.json` file and load them on the next PC, or start with `BadcoolForgeSetup.exe --loadout my-setup.forge.json`.
+- **My apps.** Search all of winget (Ctrl+Enter) and press **+ My apps** to keep any app in your list. Loadouts carry them.
 - **Unattended mode for IT.** `BadcoolForgeSetup.exe --loadout office.forge.json --run` starts by itself after a 10-second countdown anyone can stop with Esc. Add `--yes` to skip the countdown, `--test` for Test mode, `--exit` to close when done (exit code 0 ok, 1 something failed, 2 refused, 3 crash).
 - **Hand-over report.** Every run writes a printable report: what was installed and changed, and what still needs a person. Open it from the Done page.
 - **Extras on the run step:** a restore point before anything changes (personal PCs), and an optional "update every other app" (`winget upgrade --all`).

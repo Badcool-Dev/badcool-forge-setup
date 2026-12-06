@@ -97,6 +97,12 @@ public sealed class AppItem(AppEntry entry) : Observable
 
     public bool IsUpdate => entry.IsUpdate;
 
+    /// <summary>A winget search result: can be kept with Add (D-026).</summary>
+    public bool IsSearchResult => entry.Id.StartsWith("search:", StringComparison.Ordinal);
+
+    /// <summary>One of My apps: can be dropped with Remove.</summary>
+    public bool IsMine => entry.Id.StartsWith(MyApp.IdPrefix, StringComparison.Ordinal);
+
     /// <summary>"133.0 → 134.0.1" on update rows.</summary>
     public string UpdateLabel => entry.IsUpdate ? "\u2192 " + entry.UpdateTo : "";
 

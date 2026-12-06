@@ -582,6 +582,41 @@ var testRep = rep with { TestMode = true, Lines = [new ReportLine(PlanItem.App, 
 Check("A test report says nothing was changed", testRep.ToHtml().Contains("nothing was installed or changed") && testRep.FileName.EndsWith("(test).html") && testRep.NeedsAPerson().Count == 0);
 Check("Text report has every item", rep.ToText().Contains("Failed") && rep.ToText().Contains("Already there") && rep.ToText().Contains("Still needs a person"));
 
+// ---------- my apps (D-026) ----------
+var mine = new MyAppList();
+Check("A winget app can be added to My apps", mine.Add(new MyApp("Vencord.Vesktop", " Vesktop "), out _) && mine.Apps[0].Name == "Vesktop");
+Check("The same app isn't added twice (any case)", !mine.Add(new MyApp("vencord.vesktop", "Vesktop"), out var dupWhy) && dupWhy.Contains("already"));
+Check("Store IDs are accepted", mine.Add(new MyApp("9NKSQGP7F2NH", "WhatsApp", AppEntry.StoreSource), out _));
+foreach (var notId in new[] { "", "-e", "--override", "a b", "x;calc", "..\\evil", "a..b", "Pub/App", new string('a', 130) })
+{
+    Check($"Not a package ID, refused: '{(notId.Length > 20 ? notId[..20] + "..." : notId)}'", !mine.Add(new MyApp(notId, "X"), out _));
+}
+
+Check("A strange source is refused", !mine.Add(new MyApp("Some.App", "X", "https://evil"), out _));
+var myEntry = mine.Apps[0].ToEntry();
+Check("My app shows as Not reviewed, in both modes", myEntry.Id == "my:Vencord.Vesktop" && myEntry.Licence == Licences.Unknown && myEntry.Category == "My apps"
+    && myEntry.ShownIn(SetupMode.Business) && myEntry.ShownIn(SetupMode.Personal) && myEntry.Source is null);
+Check("A Store app keeps its source", mine.Apps[1].ToEntry().IsStore);
+Check("Install args for my app are a plain winget install", string.Join(" ", Winget.InstallArgs(myEntry)).Contains("Vencord.Vesktop"));
+var myFile = Path.Combine(Path.GetTempPath(), "forge-myapps-" + Guid.NewGuid().ToString("N") + ".json");
+mine.Save(myFile);
+Check("My apps survive a restart", MyAppList.Load(myFile).Apps.Count == 2);
+File.WriteAllText(myFile, """{ "schema": 1, "apps": [ { "winget": "Good.App", "name": "Good" }, { "winget": "--force", "name": "Bad" }, { "winget": "Good.App", "name": "Twice" } ] }""");
+Check("A hand-edited file only keeps valid, unique apps", MyAppList.Load(myFile).Apps is [{ Winget: "Good.App" }]);
+File.WriteAllText(myFile, "{ broken");
+Check("A broken My apps file is ignored, not a crash", MyAppList.Load(myFile).Apps.Count == 0);
+File.Delete(myFile);
+Check("Removing an app works", mine.Remove("VENCORD.VESKTOP") && !mine.Contains("Vencord.Vesktop"));
+
+var withMine = Loadout.Create("Mine", SetupMode.Business, ["chrome", "my:Vencord.Vesktop"], [], "test", [new MyApp("Vencord.Vesktop", "Vesktop")]);
+var withMineBack = Loadout.Parse(withMine.ToJson());
+Check("A loadout carries your own apps", withMineBack.MyApps is [{ Winget: "Vencord.Vesktop" }] && withMineBack.Check(apps, tweaks) is { Errors.Count: 0, Unknown.Count: 0 },
+    string.Join(" ", withMineBack.Check(apps, tweaks).Unknown));
+Check("A loadout without own apps has no MyApps field", !Loadout.Create("Plain", SetupMode.Business, ["chrome"], [], "t").ToJson().Contains("myApps", StringComparison.OrdinalIgnoreCase)
+    || Loadout.Create("Plain", SetupMode.Business, ["chrome"], [], "t").MyApps is null);
+var badMine = Loadout.Parse("""{ "schema": 1, "name": "x", "mode": "business", "apps": ["my:--force"], "settings": [], "myApps": [ { "winget": "--force", "name": "x" } ] }""");
+Check("A loadout with a bad own app is refused", badMine.Check(apps, tweaks).Errors.Count == 1);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;

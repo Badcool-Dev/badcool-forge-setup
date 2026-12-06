@@ -133,6 +133,7 @@ public partial class MainWindow : Window
         }
 
         LoadStats();
+        LoadMyApps();
         CheckDrift();
         PurgeQuarantine();
         GoTo(ModeStep);
@@ -338,6 +339,7 @@ public partial class MainWindow : Window
             apps.Add(item);
         }
 
+        AddMyAppItems();
         appsView = CollectionViewSource.GetDefaultView(apps);
         appsView.GroupDescriptions.Clear();
         appsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppItem.Category)));

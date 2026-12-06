@@ -97,6 +97,10 @@
           <Border Style="{StaticResource EmberBadge}" Visibility="{Binding IsUpdate, Converter={StaticResource BoolToVis}}">
             <TextBlock Text="{Binding UpdateLabel}" />
           </Border>
+          <Button Content="+ My apps" Margin="6,0,0,0" Padding="9,1" FontSize="11.5" Click="OnAddMyApp" Tag="{Binding}"
+                  Visibility="{Binding IsSearchResult, Converter={StaticResource BoolToVis}}" ToolTip="Keep this app in your list on every start" />
+          <Button Content="Remove" Margin="6,0,0,0" Padding="9,1" FontSize="11.5" Click="OnRemoveMyApp" Tag="{Binding}"
+                  Visibility="{Binding IsMine, Converter={StaticResource BoolToVis}}" ToolTip="Take it off My apps (doesn't uninstall it)" />
           <Button Content="Skip" Margin="6,0,0,0" Padding="9,1" FontSize="11.5" Click="OnSkipUpdate" Tag="{Binding}"
                   Visibility="{Binding IsUpdate, Converter={StaticResource BoolToVis}}" ToolTip="Don't show this version again" />
           <Border Style="{StaticResource Badge}" Visibility="{Binding IsStore, Converter={StaticResource BoolToVis}}"

@@ -58,10 +58,17 @@ public partial class MainWindow
 
         var name = Path.GetFileName(path);
         name = name.EndsWith(Loadout.Extension, StringComparison.OrdinalIgnoreCase) ? name[..^Loadout.Extension.Length] : Path.GetFileNameWithoutExtension(name);
+        var picked = apps.Where(a => a.IsChecked && !a.IsSearchResult && !a.IsUpdate).ToList();
         var loadout = Loadout.Create(name, m,
-            apps.Where(a => a.IsChecked && !a.Entry.Id.Contains(':')).Select(a => a.Entry.Id),
+            picked.Select(a => a.Entry.Id),
             tweaks.Where(t => t.IsChecked).Select(t => t.Entry.Id),
-            "Forge Setup " + Version);
+            "Forge Setup " + Version,
+            picked.Where(a => a.IsMine).Select(a => MyApp.From(a.Entry)));
+        var leftOut = apps.Count(a => a.IsChecked && a.IsSearchResult);
+        if (leftOut > 0)
+        {
+            log.Write($"{leftOut} ticked search result(s) not saved in the loadout: press + My apps on them first.");
+        }
         try
         {
             File.WriteAllText(path, loadout.ToJson());
@@ -100,6 +107,7 @@ public partial class MainWindow
             ChooseMode(loadout.ModeValue!.Value);
         }
 
+        AddLoadoutApps(loadout);
         PickOnly(loadout.Apps, loadout.Settings);
         log.Write($"Loadout {loadout.Name} loaded: {apps.Count(a => a.IsChecked)} apps, {tweaks.Count(t => t.IsChecked)} settings.");
         if (unknown.Count > 0)

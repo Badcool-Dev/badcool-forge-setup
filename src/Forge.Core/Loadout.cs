@@ -6,12 +6,19 @@ namespace BadcoolForge.Setup.Core;
 /// A saved set of picks: mode, apps and Windows settings, as a small readable JSON file (*.forge.json).
 /// Share it with someone and they get the same setup (D-013).
 /// </summary>
-public sealed record Loadout(int Schema, string Name, string Mode, IReadOnlyList<string> Apps, IReadOnlyList<string> Settings, string? MadeWith)
+public sealed record Loadout(int Schema, string Name, string Mode, IReadOnlyList<string> Apps, IReadOnlyList<string> Settings, string? MadeWith,
+    IReadOnlyList<MyApp>? MyApps = null)
 {
     public const string Extension = ".forge.json";
 
-    public static Loadout Create(string name, SetupMode mode, IEnumerable<string> apps, IEnumerable<string> settings, string madeWith) =>
-        new(1, name, ModeKeys.Of(mode), apps.ToList(), mode == SetupMode.Personal ? settings.ToList() : [], madeWith);
+    /// <summary>Your own apps travel with the loadout (D-026): their "my:" IDs are in Apps, their winget IDs and names here.</summary>
+    public static Loadout Create(string name, SetupMode mode, IEnumerable<string> apps, IEnumerable<string> settings, string madeWith,
+        IEnumerable<MyApp>? myApps = null)
+    {
+        var mine = myApps?.ToList() ?? [];
+        return new(1, name, ModeKeys.Of(mode), apps.ToList(), mode == SetupMode.Personal ? settings.ToList() : [], madeWith,
+            mine.Count > 0 ? mine : null);
+    }
 
     public SetupMode? ModeValue => Mode switch
     {
@@ -45,8 +52,17 @@ public sealed record Loadout(int Schema, string Name, string Mode, IReadOnlyList
             errors.Add("A business loadout can't change Windows settings (D-004).");
         }
 
+        foreach (var my in MyApps ?? [])
+        {
+            if (my is null || !my.IsValid)
+            {
+                errors.Add($"Your app '{my?.Winget}' isn't a valid winget package ID.");
+            }
+        }
+
         var unknown = new List<string>();
         var shownApps = apps.ForMode(mode).Select(a => a.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        shownApps.UnionWith((MyApps ?? []).Where(m => m is not null).Select(m => MyApp.IdPrefix + m.Winget));
         unknown.AddRange((Apps ?? []).Where(id => !shownApps.Contains(id)).Select(id => "app " + id));
         var shownTweaks = tweaks.Tweaks.Where(t => t.Modes.Contains(ModeKeys.Of(mode))).Select(t => t.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         unknown.AddRange((Settings ?? []).Where(id => !shownTweaks.Contains(id)).Select(id => "setting " + id));

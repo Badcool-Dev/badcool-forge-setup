@@ -85,6 +85,19 @@ internal static class SelfCheck
             await w.SearchAllAsync("notepad");
             Check("Search all of winget finds apps outside the catalog", w.SearchResultCount > 0, $"{w.SearchResultCount} found");
             await Shot(w, folder, "06b-winget-search");
+            var found = w.AppItems.FirstOrDefault(a => a.IsSearchResult);
+            Check("A search result can be added to My apps", found is not null && w.AddToMyApps(found) && w.MyAppCount == 1, found?.Entry.Winget ?? "no result");
+            var mine = w.AppItems.FirstOrDefault(a => a.IsMine);
+            if (mine is not null)
+            {
+                mine.IsChecked = true;
+                var myLoadout = Path.Combine(folder, "my-apps.forge.json");
+                Check("A loadout carries My apps", w.SaveLoadoutTo(myLoadout) && File.ReadAllText(myLoadout).Contains(mine.Entry.Winget, StringComparison.Ordinal));
+                w.ShowCategory(MyApp.Category);
+                await Shot(w, folder, "06d-my-apps");
+                w.ShowCategory("All");
+                Check("Remove takes it off My apps", w.RemoveFromMyApps(mine) && w.MyAppCount == 0);
+            }
             await w.CheckUpdatesAsync();
             Check("Update list read from winget", true, $"{w.UpdateCount} updates on this machine");
             await Shot(w, folder, "06c-updates");
