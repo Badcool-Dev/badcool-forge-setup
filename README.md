@@ -11,7 +11,7 @@ Part of **Badcool Forge**, a family of tools for people who set up and look afte
 1. **Who is this PC for?**
    - **Business PC:** business apps, with a warning on every app a company must pay for (for example TeamViewer, which is free only at home). Windows settings, OneDrive and Microsoft 365 stay the way IT set them. No debloat on company PCs.
    - **Personal PC:** personal apps and games, plus privacy and cleanup settings.
-2. **Apps:** 419 apps in 17 groups (every ID checked against winget's own list), plus a search of all of winget, installed with Microsoft's own package manager, winget. Search with `/`, tick with `Space`. Apps already on the PC are marked.
+2. **Apps:** 420 apps in 17 groups (every ID checked against winget's own list), plus a search of all of winget, installed with Microsoft's own package manager, winget. Search with `/`, tick with `Space`. Apps already on the PC are marked.
 3. **Windows settings** (personal PCs only): turn off the advertising ID, web results in Start, suggested-app installs and more. Each one shows whether it is a documented Microsoft policy or the same switch Windows Settings uses.
 4. **Review and run:** see the exact list, then run it, or run it in **Test mode**, which installs nothing and changes nothing.
 5. **Done:** a summary you can copy, and a log file.

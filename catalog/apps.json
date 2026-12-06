@@ -168,6 +168,7 @@
     { "id": "fan-control", "name": "Fan Control", "winget": "Rem0o.FanControl", "category": "Utilities", "modes": ["personal"], "recommended": [], "licence": "free", "about": "Custom fan curves for your PC." },
     { "id": "nvcleanstall", "name": "NVCleanstall", "winget": "TechPowerUp.NVCleanstall", "category": "Utilities", "modes": ["personal"], "recommended": [], "licence": "free", "about": "Installs NVIDIA drivers without the extras." },
     { "id": "sysinternals-suite", "name": "Sysinternals Suite", "winget": "Microsoft.Sysinternals.Suite", "category": "Utilities", "modes": ["business", "personal"], "recommended": [], "licence": "free", "about": "All of Microsoft's Sysinternals expert tools." },
+    { "id": "komi-store", "name": "Komi Store", "winget": "zed.rainxch.githubstore", "category": "Utilities", "modes": ["personal"], "recommended": [], "licence": "free", "about": "Open-source app store for apps published on GitHub and Codeberg, with updates. It doesn't review what it installs: only add apps from developers you trust." },
 
     { "id": "vlc", "name": "VLC media player", "winget": "VideoLAN.VLC", "category": "Media", "modes": ["business", "personal"], "recommended": ["business", "personal"], "licence": "free", "about": "Plays almost every video and audio file." },
     { "id": "spotify", "name": "Spotify", "winget": "Spotify.Spotify", "category": "Media", "modes": ["personal"], "recommended": [], "licence": "free", "about": "Music and podcasts. Free with ads, or Premium." },
