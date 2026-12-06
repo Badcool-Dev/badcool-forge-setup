@@ -66,4 +66,6 @@ public sealed record ForgePaths(string Root)
     public string Journal => Path.Combine(Root, "undo-journal.json");
 
     public string Stats => Path.Combine(Root, "stats.json");
+
+    public string Quarantine => Path.Combine(Root, "Quarantine");
 }

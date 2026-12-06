@@ -98,6 +98,8 @@ internal static class SelfCheck
             }
 
             Check("Built-in app list read from Windows", w.BuiltInApplistReady);
+            w.ShowBloatTab();
+            await Shot(w, folder, "07b-built-in-apps");
 
             w.SetTestMode(true);
             w.Show(MainWindow.StepRun);
@@ -150,6 +152,34 @@ internal static class SelfCheck
             }
 
             Check("Undo journal is empty after Undo all", w.JournalCount == 0);
+
+            // ---- 0.4 Clean uninstall with the 14-day quarantine, on a real program
+            var fakeLeftover = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Notepad++");
+            Directory.CreateDirectory(fakeLeftover);
+            File.WriteAllText(Path.Combine(fakeLeftover, "selfcheck-settings.xml"), "<forge-selfcheck/>");
+            w.OpenUninstall();
+            await Shot(w, folder, "13-uninstall-programs");
+            Check("Installed programs are listed", w.ProgramCount > 0, $"{w.ProgramCount} programs");
+            var npp = w.ProgramItems.FirstOrDefault(p => p.Name.StartsWith("Notepad++", StringComparison.OrdinalIgnoreCase));
+            Check("Notepad++ (installed by this run) is in the list", npp is not null);
+            if (npp is not null)
+            {
+                await w.UninstallAndScanAsync(npp);
+                await Shot(w, folder, "14-uninstall-leftovers");
+                Check("Uninstall finished and leftovers were found", w.LeftoverCount > 0, string.Join(" | ", w.LeftoverItems.Select(l => l.Path)));
+                Check("Its settings folder in AppData is found and rated care", w.LeftoverItems.Any(l => l.Path.Equals(fakeLeftover, StringComparison.OrdinalIgnoreCase) && l.Rating == Ratings.Care));
+                w.TickAllLeftovers();
+                var moved = w.QuarantinePicked();
+                await Shot(w, folder, "15-quarantine");
+                Check("Leftovers moved to quarantine", moved > 0 && !Directory.Exists(fakeLeftover) && w.BatchCount == 1, $"{moved} moved");
+                if (w.BatchItems.FirstOrDefault() is { } batch)
+                {
+                    var problems = w.RestoreBatch(batch.Batch.Id);
+                    await Shot(w, folder, "16-quarantine-restored");
+                    Check("Restore puts the leftovers back", problems.Count == 0 && File.Exists(Path.Combine(fakeLeftover, "selfcheck-settings.xml")) && w.BatchCount == 0,
+                        string.Join(" ", problems));
+                }
+            }
             exit = fail == 0 ? 0 : 1;
         }
         catch (Exception ex)

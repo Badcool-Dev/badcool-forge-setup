@@ -16,11 +16,11 @@ Built from the competitor comparison of 2026-12-06 (Ninite, UniGetUI, O&O ShutUp
 
 ## 0.4: Clean uninstall (our own, Revo-style)
 Written from scratch (D-001). Revo Uninstaller's licence forbids reverse engineering, so its code is never opened or copied; we learn from what it *does*, from public Windows documentation, and from Bulk Crap Uninstaller's open-source code (Apache 2.0, legal to read).
-- [ ] **Pick an installed program** from Windows' own uninstall list (machine and user, 64- and 32-bit) and winget's list.
-- [ ] **Uninstall** with the program's own quiet uninstaller or winget; restore point first if asked.
-- [ ] **Leftover scan**, every find rated like the settings (safe, care, expert, with a reason): its install folder, matching folders in Program Files, ProgramData and AppData, Start menu and desktop shortcuts, its registry keys under Software\<publisher>, services and scheduled tasks it left. Only safe finds are pre-ticked.
-- [ ] **14-day rollback (owner's idea):** files move to `C:\ProgramData\BadcoolForge\Quarantine\<date> <program>`, registry keys are exported to a .reg file before they're removed. One click puts everything back. On day 15, the next Forge start deletes the quarantine for good. Before that the app shows the date and the space held, and offers **Delete now**. No hidden background task.
-- [ ] **Hard safety rules:** never Windows, System32, WinSxS, shared Microsoft or Common Files folders, other programs' folders, files in use, or network paths. Reinstall stays possible through winget.
+- [x] **Pick an installed program** from Windows' own uninstall list (machine and user, 64- and 32-bit) and winget's list.
+- [x] **Uninstall** with the program's own quiet uninstaller or winget; restore point first if asked.
+- [x] **Leftover scan**, every find rated like the settings (safe, care, expert, with a reason): its install folder, matching folders in Program Files, ProgramData and AppData, Start menu and desktop shortcuts, its registry keys under Software\<publisher>, services and scheduled tasks it left. Only safe finds are pre-ticked.
+- [x] **14-day rollback (owner's idea):** files move to `C:\ProgramData\BadcoolForge\Quarantine\<date> <program>`, registry keys are exported to a .reg file before they're removed. One click puts everything back. On day 15, the next Forge start deletes the quarantine for good. Before that the app shows the date and the space held, and offers **Delete now**. No hidden background task.
+- [x] **Hard safety rules:** never Windows, System32, WinSxS, shared Microsoft or Common Files folders, other programs' folders, files in use, or network paths. Reinstall stays possible through winget.
 
 ## Also next
 - [ ] **Quiet apps:** turn off apps' own update nags and promos (Adobe Reader, Java, Office) through their documented policies (Ninite Pro-style).

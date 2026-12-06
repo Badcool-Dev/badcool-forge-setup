@@ -134,6 +134,7 @@ public partial class MainWindow : Window
 
         LoadStats();
         CheckDrift();
+        PurgeQuarantine();
         GoTo(ModeStep);
         BusinessCard.Focus();
         await CheckWingetAsync();
@@ -873,6 +874,12 @@ public partial class MainWindow : Window
 
     private void GoBack()
     {
+        if (toolOpen)
+        {
+            CloseUninstall();
+            return;
+        }
+
         if (!running && step > ModeStep && step != DoneStep)
         {
             GoTo(step - 1);
@@ -896,6 +903,8 @@ public partial class MainWindow : Window
         }
 
         step = target;
+        toolOpen = false;
+        UninstallPanel.Visibility = Visibility.Collapsed;
         furthest = Math.Max(furthest, target);
         ModePanel.Visibility = Vis(step == ModeStep);
         AppsPanel.Visibility = Vis(step == AppsStep);
@@ -1003,6 +1012,13 @@ public partial class MainWindow : Window
 
     private void UpdateButtons()
     {
+        if (toolOpen)
+        {
+            BackButton.IsEnabled = !running;
+            NextButton.IsEnabled = false;
+            return;
+        }
+
         UpdateChip.IsEnabled = !running;
         BackButton.IsEnabled = !running && step > ModeStep && step != DoneStep;
         var appsInPlan = plan.Any(p => p.Item.Kind == PlanItem.App);

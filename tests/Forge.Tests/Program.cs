@@ -468,6 +468,61 @@ catch (ArgumentException)
 
 Check("A quote in an ID can't break out of the script", evil);
 
+// ---------- clean uninstall and 14-day quarantine (0.4, D-022) ----------
+var npp = new InstalledProgram(@"HKLM\X", "Notepad++ (64-bit x64)", "Notepad++ Team", "8.9", @"C:\Program Files\Notepad++", "\"C:\\Program Files\\Notepad++\\uninstall.exe\"", "\"C:\\Program Files\\Notepad++\\uninstall.exe\" /S", null);
+Check("Quiet uninstall is preferred", npp.UninstallCommand() is { Quiet: true, File: @"C:\Program Files\Notepad++\uninstall.exe", Arguments: "/S" });
+var msi = npp with { MsiProductCode = "{23170F69-40C1-2702-2409-000001000000}" };
+Check("MSI products use msiexec /x quietly", msi.UninstallCommand() is { File: "msiexec.exe", Arguments: "/x {23170F69-40C1-2702-2409-000001000000} /qn /norestart" });
+Check("Unquoted commands split at .exe", CommandLine.Split(@"C:\Program Files (x86)\App\unins000.exe /SILENT") is { File: @"C:\Program Files (x86)\App\unins000.exe", Arguments: "/SILENT" });
+Check("A program name loses versions and bitness", LeftoverRules.Stem("Notepad++ (64-bit x64)") == "notepad" && LeftoverRules.Stem("7-Zip 24.09 (x64)") == "7zip" && LeftoverRules.Stem("VLC media player") == "vlcmediaplayer");
+Check("Its own folder matches", LeftoverRules.FolderMatches("Notepad++", npp));
+Check("A general folder never matches", !LeftoverRules.FolderMatches("Microsoft", npp) && !LeftoverRules.FolderMatches("Google", npp) && !LeftoverRules.FolderMatches("Temp", npp));
+Check("A short or unrelated folder doesn't match", !LeftoverRules.FolderMatches("Not", npp) && !LeftoverRules.FolderMatches("Paint.NET", npp));
+var vlc = new InstalledProgram(@"HKLM\Y", "VLC media player", "VideoLAN", "3.0", null, null, null, null);
+Check("A word-start of the name matches (vlc for VLC media player)", LeftoverRules.FolderMatches("vlc", vlc) is false && LeftoverRules.FolderMatches("VLC media", vlc));
+var win = new KnownRoots(@"C:\Windows", @"C:\Program Files", @"C:\Program Files (x86)", @"C:\ProgramData", @"C:\Users", @"C:\Users\me", @"C:\Users\me\AppData\Roaming", @"C:\Users\me\AppData\Local");
+Check("Windows is protected", LeftoverRules.IsProtected(@"C:\Windows\System32\drivers", win));
+Check("Program Files itself is protected", LeftoverRules.IsProtected(@"C:\Program Files", win) && LeftoverRules.IsProtected(@"C:\Program Files\", win));
+Check("Common Files, Microsoft folders and WindowsApps are protected", LeftoverRules.IsProtected(@"C:\Program Files\Common Files\Thing", win) && LeftoverRules.IsProtected(@"C:\Program Files\Microsoft Office", win) && LeftoverRules.IsProtected(@"C:\Program Files\WindowsApps\x", win));
+Check("A whole user profile and network paths are protected", LeftoverRules.IsProtected(@"C:\Users\someone", win) && LeftoverRules.IsProtected(@"\\server\share\x", win) && LeftoverRules.IsProtected(@"D:\", win));
+Check("A program's own folder is not protected", !LeftoverRules.IsProtected(@"C:\Program Files\Notepad++", win) && !LeftoverRules.IsProtected(@"C:\Users\me\AppData\Roaming\Notepad++", win));
+Check("Program files are safe, personal data needs care", LeftoverRules.Rate(FindKind.Folder, @"C:\Program Files\Notepad++", win, false).Rating == Ratings.Safe && LeftoverRules.Rate(FindKind.Folder, @"C:\Users\me\AppData\Roaming\Notepad++", win, false).Rating == Ratings.Care && LeftoverRules.Rate(FindKind.RegistryKey, @"HKCU\Software\X", win, false).Rating == Ratings.Care);
+
+// The quarantine itself, on real folders in a temp directory.
+var qBase = Path.Combine(Path.GetTempPath(), "forge-q-" + Guid.NewGuid().ToString("N"));
+var fakeRoots = new KnownRoots(Path.Combine(qBase, "Windows"), Path.Combine(qBase, "PF"), null, Path.Combine(qBase, "PD"), Path.Combine(qBase, "Users"), Path.Combine(qBase, "Users", "me"), Path.Combine(qBase, "Users", "me", "Roaming"), Path.Combine(qBase, "Users", "me", "Local"));
+var leftoverDir = Path.Combine(fakeRoots.AppData, "Notepad++");
+Directory.CreateDirectory(leftoverDir);
+File.WriteAllText(Path.Combine(leftoverDir, "config.xml"), "<settings/>");
+var shortcut = Path.Combine(qBase, "Start", "Notepad++.lnk");
+Directory.CreateDirectory(Path.GetDirectoryName(shortcut)!);
+File.WriteAllText(shortcut, "lnk");
+var winDir = Path.Combine(fakeRoots.Windows, "System32");
+Directory.CreateDirectory(winDir);
+var regFake = new FakeRegBackup();
+regFake.Keys.Add(@"HKCU\Software\Notepad++");
+var qstore = new QuarantineStore(Path.Combine(qBase, "Q"), regFake);
+var t0 = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+var (batch, problems) = qstore.Add("Notepad++", [
+    new Leftover(FindKind.Folder, leftoverDir, Ratings.Care, "", 0),
+    new Leftover(FindKind.Shortcut, shortcut, Ratings.Safe, "", 0),
+    new Leftover(FindKind.RegistryKey, @"HKCU\Software\Notepad++", Ratings.Care, "", 0),
+    new Leftover(FindKind.Folder, winDir, Ratings.Safe, "", 0)], fakeRoots, t0);
+Check("Leftovers move into quarantine", !Directory.Exists(leftoverDir) && !File.Exists(shortcut) && batch.Items.Count == 3);
+Check("Registry keys are exported before they're deleted", regFake.Exported.Count == 1 && !regFake.Keys.Contains(@"HKCU\Software\Notepad++"));
+Check("A protected path is refused even if a scan offered it", Directory.Exists(winDir) && problems.Any(p => p.Contains("protected")));
+Check("A batch is kept for 14 days", batch.Expires == t0.AddDays(14));
+var store2 = new QuarantineStore(Path.Combine(qBase, "Q"), regFake);
+store2.Load();
+Check("Quarantine survives a restart of the app", store2.Batches.Single().Items.Count == 3);
+Check("Nothing is purged before day 14", store2.Purge(t0.AddDays(13)) == 0 && store2.Batches.Count == 1);
+var restoreProblems = store2.Restore(batch.Id);
+Check("Restore puts files, shortcuts and registry back", restoreProblems.Count == 0 && File.Exists(Path.Combine(leftoverDir, "config.xml")) && File.Exists(shortcut) && regFake.Keys.Contains(@"HKCU\Software\Notepad++"));
+Check("A restored batch leaves the quarantine", store2.Batches.Count == 0);
+var (batch2, _) = store2.Add("Notepad++", [new Leftover(FindKind.Folder, leftoverDir, Ratings.Care, "", 0)], fakeRoots, t0);
+Check("On day 14 the next start deletes it for good", store2.Purge(t0.AddDays(14)) == 1 && !Directory.Exists(Path.Combine(qBase, "Q", batch2.Id)) && !Directory.Exists(leftoverDir));
+Directory.Delete(qBase, recursive: true);
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;
@@ -541,4 +596,23 @@ internal sealed class ListingProcesses(IReadOnlyList<string> lines) : IProcessRu
 
         return Task.FromResult(0);
     }
+}
+
+internal sealed class FakeRegBackup : IRegistryBackup
+{
+    public HashSet<string> Keys { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public List<string> Exported { get; } = [];
+
+    public bool Exists(string keyPath) => Keys.Contains(keyPath);
+
+    public void Export(string keyPath, string regFile)
+    {
+        File.WriteAllText(regFile, keyPath);
+        Exported.Add(keyPath);
+    }
+
+    public void Delete(string keyPath) => Keys.Remove(keyPath);
+
+    public void Import(string regFile) => Keys.Add(File.ReadAllText(regFile));
 }

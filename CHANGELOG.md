@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 (in progress, on `dev`)
+- **Clean uninstall** (D-022): uninstall any program, then rated leftovers (folders, shortcuts, registry keys) move to a **14-day quarantine** with Restore; deleted for good on the first start after day 14, or with Delete now. Hard blocks keep Windows, Microsoft, Common Files and profiles safe.
+- Releases now include **screenshots of every page** from the release build's own Windows self-check (`ForgeSetup-<version>-screenshots.zip`), and the release stops if that self-check fails.
+
 ## 0.3.0 - 2026-12-06
 - **113 apps** (was 82): Battle.net, Rockstar, Amazon Games, Roblox, VALORANT and League of Legends (EU), CurseForge, Playnite, Heroic, FACEIT, Medal; gaming gear (Logitech G HUB, Razer Synapse 4, Corsair iCUE 5, SteelSeries GG, MSI Afterburner); Revo Uninstaller and Bulk Crap Uninstaller; Blender, paint.net, iTunes; Parsec under Remote help.
 - **Developer and AI apps:** 26 developer languages and tools (Go, Rust, Java, Bun, Deno, PHP, Ruby, Visual Studio, IntelliJ, PyCharm, Cursor, Zed, Android Studio, Unity, Godot...) and a new AI group (ChatGPT, Claude, Claude Code, Codex CLI, Ollama, LM Studio, Jan, GPT4All, Perplexity Comet). 148 apps in 15 groups.

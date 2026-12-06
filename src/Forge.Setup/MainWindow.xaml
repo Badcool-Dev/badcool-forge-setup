@@ -190,6 +190,64 @@
       </DataTemplate.Triggers>
     </DataTemplate>
 
+    <DataTemplate x:Key="ProgramTemplate" DataType="{x:Type local:ProgramItem}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Width="34" Height="34" CornerRadius="8" Background="{StaticResource SteelTile}" BorderBrush="#30343A" BorderThickness="1" Margin="0,0,12,0">
+          <TextBlock Text="{Binding Initials}" FontWeight="SemiBold" FontSize="12.5" Foreground="#C9D6E3" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Detail}" Style="{StaticResource Caption}" />
+        </StackPanel>
+        <Button Grid.Column="2" Content="Uninstall" Padding="12,4" FontSize="12" VerticalAlignment="Center" Click="OnUninstallProgram" Tag="{Binding}" />
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="LeftoverTemplate" DataType="{x:Type local:LeftoverItem}">
+      <CheckBox IsChecked="{Binding IsChecked}" Focusable="False">
+        <StackPanel>
+          <TextBlock>
+            <Run Text="{Binding Kind, Mode=OneWay}" FontWeight="SemiBold" />
+            <Run Text="  " />
+            <Run Text="{Binding Size, Mode=OneWay}" Foreground="{StaticResource Dim}" FontSize="11.5" />
+          </TextBlock>
+          <TextBlock Text="{Binding Path}" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource RunFg}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding Why}" Style="{StaticResource Sub}" />
+          <TextBlock Style="{StaticResource Caption}">
+            <Run x:Name="LeftDot" Text="&#x25CF;" Foreground="{StaticResource OkFg}" />
+            <Run Text="{Binding RatingLabel, Mode=OneWay}" />
+          </TextBlock>
+        </StackPanel>
+      </CheckBox>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Rating}" Value="care">
+          <Setter TargetName="LeftDot" Property="Foreground" Value="{StaticResource WarnFg}" />
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="BatchTemplate" DataType="{x:Type local:BatchItem}">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="{Binding Program}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Detail}" Style="{StaticResource Sub}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="Restore" Padding="12,4" FontSize="12" Margin="0,0,6,0" Click="OnRestoreBatch" Tag="{Binding}" />
+          <Button Content="Delete now" Padding="12,4" FontSize="12" Style="{StaticResource GhostButton}" Click="OnDeleteBatch" Tag="{Binding}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="PlanTemplate" DataType="{x:Type local:PlanRow}">
       <Border x:Name="Billet" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1"
               CornerRadius="8" Margin="0,0,8,6" ClipToBounds="True">
@@ -376,6 +434,8 @@
       <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
         <DockPanel>
           <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="18,12" />
+          <Button x:Name="UninstallRailButton" DockPanel.Dock="Bottom" Content="Clean uninstall" Click="OnOpenUninstall" Style="{StaticResource GhostButton}"
+                  HorizontalAlignment="Left" Margin="14,0,14,4" Padding="12,6" ToolTip="Uninstall a program and quarantine what it leaves behind for 14 days" />
           <ItemsControl x:Name="StepRail" ItemTemplate="{StaticResource StepTemplate}" Margin="0,14,0,0" Focusable="False" />
         </DockPanel>
       </Border>
@@ -562,6 +622,45 @@
               </Style>
             </ListBox.ItemContainerStyle>
           </ListBox>
+        </DockPanel>
+
+        <!-- Tool: Clean uninstall (0.4, D-022) -->
+        <DockPanel x:Name="UninstallPanel" Visibility="Collapsed">
+          <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Clean uninstall" Style="{StaticResource H1}" />
+            <TextBlock x:Name="UninstallSub" Style="{StaticResource Sub}" Margin="0,2,0,10" />
+            <WrapPanel Margin="0,0,0,8">
+              <RadioButton x:Name="ProgramsTab" Style="{StaticResource Chip}" GroupName="uninstallTab" Content="Programs" IsChecked="True" Checked="OnUninstallTab" />
+              <RadioButton x:Name="QuarantineTab" Style="{StaticResource Chip}" GroupName="uninstallTab" Content="Quarantine" Checked="OnUninstallTab" />
+            </WrapPanel>
+            <Grid x:Name="UninstallSearchRow" Margin="0,0,0,8">
+              <TextBox x:Name="UninstallSearch" TextChanged="OnUninstallSearch" />
+              <TextBlock Text="Search programs" IsHitTestVisible="False" Foreground="{StaticResource Dim}" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Text.IsEmpty, ElementName=UninstallSearch}" Value="True">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+            </Grid>
+          </StackPanel>
+          <Grid>
+            <ListBox x:Name="ProgramList" ItemTemplate="{StaticResource ProgramTemplate}" VirtualizingPanel.ScrollUnit="Pixel" />
+            <DockPanel x:Name="LeftoverPanel" Visibility="Collapsed">
+              <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                <TextBlock x:Name="LeftoverTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource Sub}" Text="Ticked items move to quarantine for 14 days. Restore puts them back; on day 15 they're deleted for good." />
+                <Button Content="Move to quarantine" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnQuarantineLeftovers" />
+              </StackPanel>
+              <ListBox x:Name="LeftoverList" ItemTemplate="{StaticResource LeftoverTemplate}" VirtualizingPanel.ScrollUnit="Pixel" />
+            </DockPanel>
+            <ListBox x:Name="BatchList" ItemTemplate="{StaticResource BatchTemplate}" Visibility="Collapsed" VirtualizingPanel.ScrollUnit="Pixel" />
+          </Grid>
         </DockPanel>
 
         <!-- 5. Done -->

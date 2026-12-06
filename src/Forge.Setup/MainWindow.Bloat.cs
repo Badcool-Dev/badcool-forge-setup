@@ -64,6 +64,8 @@ public partial class MainWindow
 
     internal bool BuiltInApplistReady { get; private set; }
 
+    internal void ShowBloatTab() => BloatTab.IsChecked = true;
+
     private void UpdateBloatTab()
     {
         BloatTab.Content = bloat.Count > 0 ? $"Built-in apps ({bloat.Count(b => b.IsInstalled)})" : "Built-in apps";
