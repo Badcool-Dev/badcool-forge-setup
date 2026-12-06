@@ -5,6 +5,7 @@
 - **Resume after restart** (D-023): an unfinished run comes back on the run step at the next sign-in and carries on by itself after a 10-second countdown (Esc or a click stops it).
 - **Install winget** chip when winget is missing (from aka.ms/getwinget, after you confirm).
 - Empty quarantine and "nothing left behind" now show a finished page (shield badge and a short explanation) instead of a blank list.
+- `docs/TESTING-ON-WINDOWS.md`: the hand-test checklist for a real Windows 11 PC, block by block.
 - Releases now include **screenshots of every page** from the release build's own Windows self-check (`ForgeSetup-<version>-screenshots.zip`), and the release stops if that self-check fails.
 
 ## 0.3.0 - 2026-12-06
