@@ -15,6 +15,11 @@ public partial class MainWindow
     private const string RunOnceName = "BadcoolForgeSetup";
     private static readonly Uri GetWinget = new("https://aka.ms/getwinget");
     private ResumeState? resumeState;
+    private System.Windows.Threading.DispatcherTimer? resumeTimer;
+    private int resumeSecondsLeft;
+
+    /// <summary>True while the "carrying on in N s" countdown is showing (the self-check shows it without letting it fire).</summary>
+    internal bool ResumeCountdownShown { get; private set; }
 
     internal string ResumeFile => paths.Resume;
 
@@ -134,8 +139,67 @@ public partial class MainWindow
         furthest = RunStep;
         GoTo(RunStep);
         ResumeChip.Visibility = Visibility.Visible;
-        log.Write($"Forge stopped before it finished (a restart?). The {plan.Count} item(s) left are on the run step: press Forge it to carry on.");
+        log.Write($"Forge stopped before it finished (a restart?). Carrying on with the {plan.Count} item(s) left in 10 seconds. Esc or any click stops the countdown.");
+        StartResumeCountdown();
         return true;
+    }
+
+    /// <summary>After a restart Forge carries on by itself (owner's choice), after 10 seconds anyone at the PC can stop.</summary>
+    private void StartResumeCountdown()
+    {
+        resumeSecondsLeft = 10;
+        ResumeCountdownShown = true;
+        ShowResumeCountdown();
+        if (App.SelfCheckFolder is not null)
+        {
+            return; // The self-check shows the countdown but never lets it install anything.
+        }
+
+        resumeTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        resumeTimer.Tick += async (_, _) =>
+        {
+            resumeSecondsLeft--;
+            if (resumeSecondsLeft > 0)
+            {
+                ShowResumeCountdown();
+                return;
+            }
+
+            CancelResumeCountdown(quiet: true);
+            if (step == RunStep && !running && plan.Count > 0)
+            {
+                log.Write("Carrying on after the restart.");
+                await RunAsync();
+            }
+        };
+        resumeTimer.Start();
+    }
+
+    private void ShowResumeCountdown()
+    {
+        NextButton.Content = $"Forge it ({resumeSecondsLeft})";
+        ResumeCountdownText.Text = $"Carrying on in {resumeSecondsLeft} s. Esc or a click stops it.";
+        ResumeCountdownText.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Stops the countdown and leaves the choice to the person: Esc, a click, Back, a step, Test mode.</summary>
+    internal void CancelResumeCountdown(bool quiet = false)
+    {
+        if (!ResumeCountdownShown)
+        {
+            return;
+        }
+
+        resumeTimer?.Stop();
+        resumeTimer = null;
+        ResumeCountdownShown = false;
+        ResumeCountdownText.Visibility = Visibility.Collapsed;
+        if (!quiet)
+        {
+            log.Write("Countdown stopped. Press Forge it when you're ready.");
+        }
+
+        UpdateButtons();
     }
 
     private async void OnInstallWinget(object sender, RoutedEventArgs e)

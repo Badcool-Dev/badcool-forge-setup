@@ -647,6 +647,7 @@ public partial class MainWindow : Window
 
         BeginResume(pickedApps, pickedTweaks, PickedBloat(), UpgradeAllBox.IsChecked == true);
         ResumeChip.Visibility = Visibility.Collapsed;
+        CancelResumeCountdown(quiet: true);
         running = true;
         runStarted = DateTime.Now;
         stopper = new CancellationTokenSource();
@@ -799,6 +800,7 @@ public partial class MainWindow : Window
 
     private void OnTestModeChanged(object sender, RoutedEventArgs e)
     {
+        CancelResumeCountdown();
         testMode = TestModeBox.IsChecked == true;
         TestChip.Visibility = Vis(testMode);
         if (IsLoaded)
@@ -884,8 +886,11 @@ public partial class MainWindow : Window
 
     private void OnBack(object sender, RoutedEventArgs e) => GoBack();
 
+    private void OnRunPanelMouseDown(object sender, MouseButtonEventArgs e) => CancelResumeCountdown();
+
     private void GoBack()
     {
+        CancelResumeCountdown();
         if (toolOpen)
         {
             CloseUninstall();
@@ -900,6 +905,7 @@ public partial class MainWindow : Window
 
     private void OnStepClick(object sender, RoutedEventArgs e)
     {
+        CancelResumeCountdown();
         if (sender is FrameworkElement { Tag: StepItem s } && s.IsReachable)
         {
             GoTo(s.Index);
@@ -1067,6 +1073,13 @@ public partial class MainWindow : Window
         {
             UsedShortcut("back");
             GoBack();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.Escape && ResumeCountdownShown)
+        {
+            CancelResumeCountdown();
             e.Handled = true;
             return;
         }

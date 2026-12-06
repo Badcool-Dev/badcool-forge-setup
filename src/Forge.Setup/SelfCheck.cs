@@ -184,8 +184,11 @@ internal static class SelfCheck
             new ResumeState { Mode = ModeKeys.Personal, Apps = ["7zip"], Settings = ["end-task"], Started = DateTimeOffset.Now }.Save(w.ResumeFile);
             var resumed = await w.CheckResumeAsync();
             await Shot(w, folder, "17-resume-after-restart");
-            Check("An unfinished run is put back on the run step, not started", resumed && w.PlanRows.Any(r => r.Item.Id == "7zip") && w.PlanRows.All(r => r.State == ItemState.Waiting),
+            Check("An unfinished run comes back on the run step with the leftover items", resumed && w.PlanRows.Any(r => r.Item.Id == "7zip"),
                 string.Join(", ", w.PlanRows.Select(r => r.Item.Id)));
+            Check("It shows the carry-on countdown", w.ResumeCountdownShown);
+            w.CancelResumeCountdown();
+            Check("Esc or a click stops the countdown", !w.ResumeCountdownShown && w.PlanRows.All(r => r.State == ItemState.Waiting));
             ResumeState.Clear(w.ResumeFile);
 
             exit = fail == 0 ? 0 : 1;

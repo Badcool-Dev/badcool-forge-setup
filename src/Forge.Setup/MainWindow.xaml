@@ -597,10 +597,11 @@
         </DockPanel>
 
         <!-- 4. Review and run -->
-        <DockPanel x:Name="RunPanel" Visibility="Collapsed">
+        <DockPanel x:Name="RunPanel" Visibility="Collapsed" PreviewMouseDown="OnRunPanelMouseDown">
           <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Review and run" Style="{StaticResource H1}" />
             <TextBlock x:Name="RunSub" Style="{StaticResource Sub}" Margin="0,4,0,12" />
+            <TextBlock x:Name="ResumeCountdownText" Visibility="Collapsed" Foreground="{StaticResource Ember}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
             <CheckBox x:Name="TestModeBox" Checked="OnTestModeChanged" Unchecked="OnTestModeChanged" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="Test mode" FontWeight="SemiBold" />

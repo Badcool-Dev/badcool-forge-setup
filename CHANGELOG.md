@@ -2,7 +2,7 @@
 
 ## 0.4.0 (in progress, on `dev`)
 - **Clean uninstall** (D-022): uninstall any program, then rated leftovers (folders, shortcuts, registry keys) move to a **14-day quarantine** with Restore; deleted for good on the first start after day 14, or with Delete now. Hard blocks keep Windows, Microsoft, Common Files and profiles safe.
-- **Resume after restart** (D-023): an unfinished run comes back on the run step at the next sign-in, ticked, waiting for Forge it.
+- **Resume after restart** (D-023): an unfinished run comes back on the run step at the next sign-in and carries on by itself after a 10-second countdown (Esc or a click stops it).
 - **Install winget** chip when winget is missing (from aka.ms/getwinget, after you confirm).
 - Empty quarantine and "nothing left behind" now show a finished page (shield badge and a short explanation) instead of a blank list.
 - Releases now include **screenshots of every page** from the release build's own Windows self-check (`ForgeSetup-<version>-screenshots.zip`), and the release stops if that self-check fails.
