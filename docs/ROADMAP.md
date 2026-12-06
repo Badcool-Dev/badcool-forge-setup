@@ -23,10 +23,13 @@ Written from scratch (D-001). Revo Uninstaller's licence forbids reverse enginee
 - [x] **Hard safety rules:** never Windows, System32, WinSxS, shared Microsoft or Common Files folders, other programs' folders, files in use, or network paths. Reinstall stays possible through winget.
 
 ## Also next
-- [ ] **Quiet apps:** turn off apps' own update nags and promos (Adobe Reader, Java, Office) through their documented policies (Ninite Pro-style).
+- [ ] **Quiet apps, ad-free:** turn off apps' own ads, update nags and promos (Adobe Reader, Java, Office and others) through their documented policies or settings files (Ninite Pro-style). Asked first, with undo.
+- [ ] **Ad-blocking DNS (personal PCs only):** pick a public filtering DNS (for example AdGuard DNS or Mullvad's ad-block DNS), set as encrypted DNS (DNS over HTTPS) on every network adapter, with undo. Refused on domain-joined PCs and in business mode, because company networks need their own DNS. Shows what it can't block (YouTube and in-app ads served from the same servers as the content).
+- [ ] **Ad blocker in browsers:** offer uBlock Origin (Firefox) and uBlock Origin Lite (Chrome, Edge) through the browsers' official extension policies, so the person can still turn it off.
 - [ ] **Browser AI and promos off:** Edge and Chrome AI features and sidebars through their documented policies (Win11Debloat-style).
 - [ ] **Start clean-up:** unpin promoted apps and hide Start recommendations, with undo.
 - [x] **Resume after reboot:** if an installer restarts the PC, Forge opens again and carries on.
+- [ ] **GitHub apps (Obtainium-style, expert):** add an app by its GitHub repository; Forge checks its releases, picks the right file (.msi, .exe or portable .zip), checks GitHub's file fingerprint and the Windows signature, installs, and tracks updates. Rated red, never reviewed by Forge, each new repository confirmed by the person. Needs its own decision entry because it widens D-026. Idea only: no code from Obtainium (D-001).
 - [ ] **Expert sources:** Scoop and Chocolatey for developer loadouts only, rated red like expert settings (UniGetUI-style). npm and pip stay out: they're for code libraries, and their open registries see frequent malware.
 - [ ] **Loadout gallery** on a Forge website: share a loadout by link (winstall-style).
 - [ ] **Ledger:** see every PC Forge set up (with the owner's OK for any server; Septona-free).
