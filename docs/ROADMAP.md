@@ -30,8 +30,8 @@ Written from scratch (D-001). Revo Uninstaller's licence forbids reverse enginee
 - [ ] **Expert sources:** Scoop and Chocolatey for developer loadouts only, rated red like expert settings (UniGetUI-style). npm and pip stay out: they're for code libraries, and their open registries see frequent malware.
 - [ ] **Loadout gallery** on a Forge website: share a loadout by link (winstall-style).
 - [ ] **Ledger:** see every PC Forge set up (with the owner's OK for any server; Septona-free).
-- [ ] **Unattended mode for IT:** `BadcoolForgeSetup.exe --loadout office.forge.json --run --yes` sets up a PC with no clicks and writes a report.
-- [ ] **Hand-over report** for business PCs (what was installed, what was changed, what still needs a person).
+- [x] **Unattended mode for IT (0.5, D-024):** `BadcoolForgeSetup.exe --loadout office.forge.json --run --yes` sets up a PC with no clicks and writes a report.
+- [x] **Hand-over report (0.5, D-025)** for business PCs (what was installed, what was changed, what still needs a person).
 - [ ] **Ctrl+K command bar.**
 - [x] **No winget on the PC?** Offer to install it (Microsoft's App Installer) instead of stopping.
 - [ ] **Greek and other languages**, light theme, screen-reader labels.

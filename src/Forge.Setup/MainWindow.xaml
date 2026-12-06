@@ -708,6 +708,7 @@
           <TextBlock x:Name="DoneTitle" Text="Done" Style="{StaticResource H1}" FontSize="26" TextWrapping="Wrap" />
           <TextBlock x:Name="DoneText" Style="{StaticResource Sub}" Margin="0,6,0,16" />
           <WrapPanel>
+            <Button x:Name="ReportButton" Content="Open report" Click="OnOpenReport" Margin="0,0,8,8" Visibility="Collapsed" />
             <Button Content="Copy summary" Click="OnCopySummary" Margin="0,0,8,8" />
             <Button Content="Open log folder" Click="OnOpenLogs" Margin="0,0,8,8" />
             <Button Content="Start over" Click="OnStartOver" Margin="0,0,8,8" />

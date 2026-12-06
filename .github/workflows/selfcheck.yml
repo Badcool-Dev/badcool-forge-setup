@@ -53,6 +53,30 @@ jobs:
           "Self-check exit code: $($p.ExitCode)"
           exit $p.ExitCode
 
+      - name: Unattended mode (--loadout --run --yes --test --exit)
+        timeout-minutes: 10
+        run: |
+          $out = Join-Path $pwd 'selfcheck'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $exe = 'dist\portable\BadcoolForgeSetup.exe'
+          $reports = 'C:\ProgramData\BadcoolForge\Setup\Reports'
+          '{ "schema": 1, "name": "CI office", "mode": "business", "apps": ["7zip", "vlc"], "settings": [] }' | Set-Content -Encoding utf8 "$out\ci.forge.json"
+          $before = @(Get-ChildItem $reports -Filter '*(test).html' -ErrorAction SilentlyContinue).Count
+          $p = Start-Process $exe -ArgumentList '--loadout', "$out\ci.forge.json", '--run', '--yes', '--test', '--exit' -PassThru -Wait
+          $after = @(Get-ChildItem $reports -Filter '*(test).html' -ErrorAction SilentlyContinue)
+          "Unattended test run exit code: $($p.ExitCode), test reports $before -> $($after.Count)"
+          if ($p.ExitCode -ne 0) { throw "Unattended run should exit 0, got $($p.ExitCode)" }
+          if ($after.Count -le $before) { throw 'Unattended run wrote no hand-over report' }
+          $newest = $after | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          $html = Get-Content -Raw $newest.FullName
+          if ($html -notmatch '7-Zip' -or $html -notmatch 'unattended') { throw 'The report misses the apps or the unattended mark' }
+          Copy-Item $newest.FullName "$out\unattended-test-report.html"
+          $q = Start-Process $exe -ArgumentList '--run', '--exit' -PassThru -Wait
+          "Refused run exit code: $($q.ExitCode)"
+          if ($q.ExitCode -ne 2) { throw "--run without a loadout should exit 2, got $($q.ExitCode)" }
+          "| PASS | Unattended Test-mode run exits 0 and writes its report |" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+          "| PASS | --run without a loadout is refused with exit code 2 |" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY
+
       - name: Save screenshots, report and log
         if: always()
         uses: actions/upload-artifact@v7

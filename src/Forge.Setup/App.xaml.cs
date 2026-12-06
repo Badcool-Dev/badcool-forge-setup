@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using BadcoolForge.Setup.Core;
 
 namespace BadcoolForge.Setup;
 
@@ -12,20 +13,21 @@ public partial class App : Application
     /// <summary>Set by <c>--loadout &lt;file.forge.json&gt;</c>: those picks are loaded at start (D-013).</summary>
     internal static string? StartupLoadout { get; private set; }
 
+    /// <summary>Everything the command line asked for, including unattended mode (D-024).</summary>
+    internal static StartOptions Options { get; private set; } = StartOptions.None;
+
     protected override void OnStartup(StartupEventArgs e)
     {
-        var args = e.Args;
-        var i = Array.FindIndex(args, a => a.Equals("--selfcheck", StringComparison.OrdinalIgnoreCase));
-        if (i >= 0)
+        Options = StartOptions.Parse(e.Args);
+        if (Options.SelfCheck is { } check)
         {
-            SelfCheckFolder = Path.GetFullPath(i + 1 < args.Length ? args[i + 1] : "selfcheck");
+            SelfCheckFolder = Path.GetFullPath(check);
             Directory.CreateDirectory(SelfCheckFolder);
         }
 
-        var l = Array.FindIndex(args, x => x.Equals("--loadout", StringComparison.OrdinalIgnoreCase));
-        if (l >= 0 && l + 1 < args.Length)
+        if (Options.Loadout is { } loadout)
         {
-            StartupLoadout = Path.GetFullPath(args[l + 1]);
+            StartupLoadout = Path.GetFullPath(loadout);
         }
 
         DispatcherUnhandledException += OnUnhandled;
@@ -39,7 +41,14 @@ public partial class App : Application
         {
             // No pop-ups in a self-check: nobody is there to click them.
             File.WriteAllText(Path.Combine(folder, "crash.txt"), e.Exception.ToString());
-            Shutdown(3);
+            Shutdown(ExitCodes.Crashed);
+            return;
+        }
+
+        if (Options.Unattended && Options.Exit)
+        {
+            // An unattended run has nobody to read a pop-up: close with the crash code for the script.
+            Shutdown(ExitCodes.Crashed);
             return;
         }
 

@@ -135,6 +135,13 @@ internal static class SelfCheck
             }
 
             Check("Undo journal has the 3 settings", w.JournalCount == Settings.Length, $"{w.JournalCount} entries");
+            var handOver = w.LastReportPath is { } rp && File.Exists(rp) ? File.ReadAllText(rp) : "";
+            Check("A hand-over report was written with every item", handOver.Contains("Hand-over report") && w.PlanRows.All(r => handOver.Contains(System.Net.WebUtility.HtmlEncode(r.Title))),
+                w.LastReportPath ?? "none");
+            if (w.LastReportPath is { } reportFile)
+            {
+                File.Copy(reportFile, Path.Combine(folder, "hand-over-report.html"), overwrite: true);
+            }
 
             Check("No settings changed back right after the run", w.CheckDrift() == 0);
 

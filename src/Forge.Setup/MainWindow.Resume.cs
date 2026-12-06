@@ -17,6 +17,7 @@ public partial class MainWindow
     private ResumeState? resumeState;
     private System.Windows.Threading.DispatcherTimer? resumeTimer;
     private int resumeSecondsLeft;
+    private string countdownVerb = "Carrying on";
 
     /// <summary>True while the "carrying on in N s" countdown is showing (the self-check shows it without letting it fire).</summary>
     internal bool ResumeCountdownShown { get; private set; }
@@ -145,8 +146,9 @@ public partial class MainWindow
     }
 
     /// <summary>After a restart Forge carries on by itself (owner's choice), after 10 seconds anyone at the PC can stop.</summary>
-    private void StartResumeCountdown()
+    private void StartResumeCountdown(string verb = "Carrying on", string startedLog = "Carrying on after the restart.")
     {
+        countdownVerb = verb;
         resumeSecondsLeft = 10;
         ResumeCountdownShown = true;
         ShowResumeCountdown();
@@ -168,7 +170,7 @@ public partial class MainWindow
             CancelResumeCountdown(quiet: true);
             if (step == RunStep && !running && plan.Count > 0)
             {
-                log.Write("Carrying on after the restart.");
+                log.Write(startedLog);
                 await RunAsync();
             }
         };
@@ -178,7 +180,7 @@ public partial class MainWindow
     private void ShowResumeCountdown()
     {
         NextButton.Content = $"Forge it ({resumeSecondsLeft})";
-        ResumeCountdownText.Text = $"Carrying on in {resumeSecondsLeft} s. Esc or a click stops it.";
+        ResumeCountdownText.Text = $"{countdownVerb} in {resumeSecondsLeft} s. Esc or a click stops it.";
         ResumeCountdownText.Visibility = Visibility.Visible;
     }
 
@@ -196,6 +198,7 @@ public partial class MainWindow
         ResumeCountdownText.Visibility = Visibility.Collapsed;
         if (!quiet)
         {
+            unattended = false; // a person took over: the window stays open for them
             log.Write("Countdown stopped. Press Forge it when you're ready.");
         }
 

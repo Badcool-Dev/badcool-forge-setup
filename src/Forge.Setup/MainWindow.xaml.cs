@@ -140,9 +140,18 @@ public partial class MainWindow : Window
         await CheckWingetAsync();
         _ = CleanUpOldExeAsync();
         await CheckForUpdateAsync();
+        if (!CheckCommandLine())
+        {
+            return;
+        }
+
         if (App.StartupLoadout is { } loadoutFile)
         {
-            LoadLoadoutFrom(loadoutFile);
+            var loaded = LoadLoadoutFrom(loadoutFile);
+            if (App.Options.Unattended)
+            {
+                await StartUnattendedAsync(loaded);
+            }
         }
         else if (App.SelfCheckFolder is null)
         {
@@ -709,6 +718,7 @@ public partial class MainWindow : Window
         RefreshTweakStates();
         await RefreshBloatAsync();
         ShowDone(summary);
+        AfterRun(summary);
     }
 
     private void ShowDone(RunSummary s)

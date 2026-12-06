@@ -545,6 +545,43 @@ Check("A broken resume file is ignored, not a crash", ResumeState.Load(rsFile) i
 ResumeState.Clear(rsFile);
 Check("Clearing removes the file", !File.Exists(rsFile) && ResumeState.Load(rsFile) is null);
 
+// ---------- unattended mode (0.5, D-024) ----------
+var so = StartOptions.Parse(["--loadout", "office.forge.json", "--run", "--yes", "--exit"]);
+Check("--loadout --run --yes --exit is read", so.Loadout == "office.forge.json" && so.Run && so.Yes && so.Exit && !so.Test && so.Unattended, string.Join(" ", so.Problems));
+Check("Options are not case sensitive", StartOptions.Parse(["--LOADOUT", "a.json", "--Run", "--TEST"]) is { Run: true, Test: true, Unattended: true });
+Check("--run without a loadout is refused", StartOptions.Parse(["--run"]) is { Unattended: false, Problems.Count: 1 });
+Check("--yes or --exit without --run is refused", StartOptions.Parse(["--loadout", "a.json", "--yes"]).Problems.Count == 1 && StartOptions.Parse(["--exit"]).Problems.Count == 1);
+Check("--loadout without a file is refused", StartOptions.Parse(["--loadout", "--run"]).Problems.Any(p => p.Contains("needs a file")));
+Check("An unknown option is reported, not ignored", StartOptions.Parse(["--loadout", "a.json", "--run", "--yse"]) is { Unattended: false } u && u.Problems.Any(p => p.Contains("--yse")));
+Check("--run never works with --selfcheck", !StartOptions.Parse(["--selfcheck", "out", "--loadout", "a.json", "--run"]).Unattended);
+Check("--selfcheck and --resume still work", StartOptions.Parse(["--selfcheck", "out"]) is { SelfCheck: "out", Problems.Count: 0 } && StartOptions.Parse(["--selfcheck"]).SelfCheck == "selfcheck" && StartOptions.Parse(["--resume"]) is { Resume: true, Problems.Count: 0 });
+Check("No options is a normal start", StartOptions.Parse([]) is { Run: false, Problems.Count: 0 });
+Check("Exit codes: 0 clean, 1 a failure", ExitCodes.For(new RunSummary(3, 1, 0, 0, 0, false)) == 0 && ExitCodes.For(new RunSummary(3, 1, 0, 1, 0, false)) == 1 && ExitCodes.Refused == 2);
+
+var ciLoadout = Loadout.Parse("""{ "schema": 1, "name": "CI office", "mode": "business", "apps": ["7zip", "vlc"], "settings": [] }""");
+Check("The CI unattended loadout loads cleanly", ciLoadout.Check(apps, tweaks) is { Errors.Count: 0, Unknown.Count: 0 } && ciLoadout.MadeWith is null);
+
+// ---------- hand-over report (0.5, D-025) ----------
+var rep = new HandOverReport("0.5.0", "PC<1>", "Windows 11 Pro 24H2", @"PC1\anna", "Business", false, true,
+    t0, t0.AddMinutes(7).AddSeconds(5),
+    [
+        new ReportLine(PlanItem.App, "7-Zip", ItemState.Done, "Installed."),
+        new ReportLine(PlanItem.App, "Chrome", ItemState.AlreadyThere, ""),
+        new ReportLine(PlanItem.App, "Zoom <script>", ItemState.Failed, "winget 0x8a15000f & more"),
+        new ReportLine(PlanItem.Tweak, "File extensions", ItemState.Waiting, ""),
+    ],
+    ["A restart is needed to finish."]);
+var needs = rep.NeedsAPerson();
+Check("Report lists what still needs a person", needs.Count == 3 && needs[0].Contains("Zoom") && needs[1].Contains("not finished") && needs[2].Contains("restart"), string.Join(" | ", needs));
+var html = rep.ToHtml();
+Check("Report escapes names (no HTML from app names)", !html.Contains("<script>") && html.Contains("Zoom &lt;script&gt;") && html.Contains("0x8a15000f &amp; more"));
+Check("Report has no scripts or outside links", !html.Contains("<script") && !html.Contains("http://") && !html.Contains("https://") && html.Contains("default-src 'none'"));
+Check("Report shows counts, time and unattended", html.Contains("<b>1</b><span>done</span>") && html.Contains("7 min 5 s") && html.Contains("unattended"));
+Check("Report file name is safe and dated", rep.FileName == $"Forge report PC_1_ {t0.AddMinutes(7).AddSeconds(5).ToString("yyyy-MM-dd HH-mm", System.Globalization.CultureInfo.InvariantCulture)}.html" && rep.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0, rep.FileName);
+var testRep = rep with { TestMode = true, Lines = [new ReportLine(PlanItem.App, "7-Zip", ItemState.WouldRun, "")], Notes = [] };
+Check("A test report says nothing was changed", testRep.ToHtml().Contains("nothing was installed or changed") && testRep.FileName.EndsWith("(test).html") && testRep.NeedsAPerson().Count == 0);
+Check("Text report has every item", rep.ToText().Contains("Failed") && rep.ToText().Contains("Already there") && rep.ToText().Contains("Still needs a person"));
+
 Console.WriteLine();
 Console.WriteLine($"{pass} PASS, {fail} FAIL");
 return fail == 0 ? 0 : 1;
