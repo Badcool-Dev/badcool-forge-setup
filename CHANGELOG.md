@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0 (in progress, on `dev`)
+- **419 apps in 17 groups** (was 148): 271 more, every winget ID checked against a fresh winget index. New groups **Networking** (Tailscale, ZeroTier, Advanced IP Scanner, Nmap, Cyberduck, OpenVPN) and **Education** (Anki, GeoGebra, Stellarium, Scratch, Kiwix). More browsers (Floorp, Zen, Mullvad, Tor, Opera GX), Discord clients (Vesktop, marked "use at your own risk": Discord's terms forbid modified clients), JetBrains IDEs, databases, cloud CLIs, terminals, password managers and VPNs, Minecraft launchers, emulators (bring your own games), mod managers, RGB and peripheral apps, more runtimes. Not in winget, so left out: RustDesk, FileZilla, DaVinci Resolve, VMware Workstation, NVIDIA App, Samsung Magician.
 - **Unattended mode for IT** (D-024): `BadcoolForgeSetup.exe --loadout office.forge.json --run` starts by itself after a 10-second countdown (Esc stops it); `--yes` skips the countdown, `--test` runs in Test mode, `--exit` closes when done with exit code 0 (ok), 1 (something failed), 2 (refused) or 3 (crash). Wrong options are refused, never guessed.
 - **Hand-over report** (D-025): every run writes a printable HTML report (every item, its result, and a "Still needs a person" list) to `C:\ProgramData\BadcoolForge\Setup\Reports`; **Open report** on the Done page.
 - The Windows self-check now also runs an unattended Test-mode run and a refused one, and saves the reports with the screenshots.
