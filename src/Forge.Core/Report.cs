@@ -73,7 +73,7 @@ public sealed record HandOverReport(
     }
 
     public string FileName =>
-        $"Forge report {Safe(Pc)} {Finished.ToString("yyyy-MM-dd HH-mm", CultureInfo.InvariantCulture)}{(TestMode ? " (test)" : "")}.html";
+        $"Forge report {Safe(Pc)} {Finished.ToString("yyyy-MM-dd HH-mm-ss", CultureInfo.InvariantCulture)}{(TestMode ? " (test)" : "")}.html";
 
     public string ToText()
     {

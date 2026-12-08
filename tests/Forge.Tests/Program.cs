@@ -627,9 +627,10 @@ var html = rep.ToHtml();
 Check("Report escapes names (no HTML from app names)", !html.Contains("<script>") && html.Contains("Zoom &lt;script&gt;") && html.Contains("0x8a15000f &amp; more"));
 Check("Report has no scripts or outside links", !html.Contains("<script") && !html.Contains("http://") && !html.Contains("https://") && html.Contains("default-src 'none'"));
 Check("Report shows counts, time and unattended", html.Contains("<b>1</b><span>done</span>") && html.Contains("7 min 5 s") && html.Contains("unattended"));
-Check("Report file name is safe and dated", rep.FileName == $"Forge report PC_1_ {t0.AddMinutes(7).AddSeconds(5).ToString("yyyy-MM-dd HH-mm", System.Globalization.CultureInfo.InvariantCulture)}.html" && rep.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0, rep.FileName);
+Check("Report file name is safe and dated", rep.FileName == $"Forge report PC_1_ {t0.AddMinutes(7).AddSeconds(5).ToString("yyyy-MM-dd HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture)}.html" && rep.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) < 0, rep.FileName);
 var testRep = rep with { TestMode = true, Lines = [new ReportLine(PlanItem.App, "7-Zip", ItemState.WouldRun, "")], Notes = [] };
 Check("A test report says nothing was changed", testRep.ToHtml().Contains("nothing was installed or changed") && testRep.FileName.EndsWith("(test).html") && testRep.NeedsAPerson().Count == 0);
+Check("Two runs in the same minute get two reports (D-027)", rep.FileName != (rep with { Finished = rep.Finished.AddSeconds(3) }).FileName);
 Check("Text report has every item", rep.ToText().Contains("Failed") && rep.ToText().Contains("Already there") && rep.ToText().Contains("Still needs a person"));
 
 // ---------- my apps (D-026) ----------
