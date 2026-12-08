@@ -51,7 +51,16 @@ public sealed record RunSummary(int Done, int AlreadyThere, int WouldRun, int Fa
 /// </summary>
 public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Action<string> log)
 {
+    /// <summary>
+    /// How long to wait before trying again when winget.exe can't be started at all (D-027). The program
+    /// never ran, so trying again can't install anything twice.
+    /// </summary>
+    public static readonly IReadOnlyList<TimeSpan> StartRetryWaits = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10)];
+
     public event Action<PlanItem, ItemState, string>? ItemChanged;
+
+    /// <summary>Waits between tries. Tests replace it so they don't really wait.</summary>
+    public Func<TimeSpan, Task> Wait { get; init; } = t => Task.Delay(t);
 
     public static IReadOnlyList<PlanItem> Plan(IEnumerable<AppEntry> apps, IEnumerable<TweakEntry> settings, RunExtras? extras = null)
     {
@@ -62,7 +71,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             plan.Add(PlanItem.RestorePoint);
         }
 
-        plan.AddRange(apps.Select(a => new PlanItem(PlanItem.App, a.Id, a.Name)));
+        plan.AddRange(Winget.WingetItselfLast(apps).Select(a => new PlanItem(PlanItem.App, a.Id, a.Name)));
         if (extras.UpgradeAll)
         {
             plan.Add(PlanItem.UpgradeAll);
@@ -128,7 +137,7 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             }
         }
 
-        foreach (var app in apps)
+        foreach (var app in Winget.WingetItselfLast(apps))
         {
             var item = new PlanItem(PlanItem.App, app.Id, app.Name);
             if (ct.IsCancellationRequested)
@@ -150,15 +159,13 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             int code;
             try
             {
-                // Never kill an installer halfway (that can leave an app broken).
-                // Stop takes effect between items, so the token isn't passed on here.
-                code = await processes.RunAsync(Winget.Exe, args, line =>
+                code = await StartWingetAsync(args, line =>
                 {
                     if (Winget.IsWorthLogging(line))
                     {
                         log($"  {app.Name}: {line.Trim()}");
                     }
-                }, CancellationToken.None);
+                });
             }
             catch (Exception ex)
             {
@@ -209,13 +216,13 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 int code;
                 try
                 {
-                    code = await processes.RunAsync(Winget.Exe, args, line =>
+                    code = await StartWingetAsync(args, line =>
                     {
                         if (Winget.IsWorthLogging(line))
                         {
                             log("  update: " + line.Trim());
                         }
-                    }, CancellationToken.None);
+                    });
                 }
                 catch (Exception ex)
                 {
@@ -313,6 +320,29 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
         var summary = new RunSummary(done, already, would, failed, skipped, explorer);
         log($"Finished: {done} done, {already} already there, {would} in test mode, {failed} failed, {skipped} skipped.");
         return summary;
+    }
+
+    /// <summary>
+    /// Runs winget. If Windows can't start winget.exe (Win32Exception: the program never ran), waits and tries
+    /// again, up to StartRetryWaits.Count more times. Any other error is passed on at once.
+    /// </summary>
+    private async Task<int> StartWingetAsync(IReadOnlyList<string> args, Action<string> onLine)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                // Never kill an installer halfway (that can leave an app broken).
+                // Stop takes effect between items, so no cancellation token is passed on here.
+                return await processes.RunAsync(Winget.Exe, args, onLine, CancellationToken.None);
+            }
+            catch (System.ComponentModel.Win32Exception ex) when (attempt < StartRetryWaits.Count)
+            {
+                var wait = StartRetryWaits[attempt];
+                log($"winget couldn't start ({ex.Message}). Trying again in {(int)wait.TotalSeconds} s.");
+                await Wait(wait);
+            }
+        }
     }
 
     private void Report(PlanItem item, ItemState state, string detail)

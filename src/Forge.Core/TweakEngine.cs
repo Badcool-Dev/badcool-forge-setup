@@ -139,7 +139,7 @@ public sealed class TweakEngine(IRegistryStore registry)
                 TryRestore(old);
             }
 
-            return new(tweak.Id, TweakOutcome.Failed, "Couldn't change it, so nothing was kept: " + ex.Message);
+            return new(tweak.Id, TweakOutcome.Failed, NotChangedMessage(tweak, ex));
         }
 
         // Keep the oldest "before": if the tweak was applied, changed by hand and applied again,
@@ -179,6 +179,21 @@ public sealed class TweakEngine(IRegistryStore registry)
 
         journal.Entries.Remove(entry);
         return new(tweakId, TweakOutcome.Undone, "Old value put back.");
+    }
+
+    /// <summary>
+    /// Access denied even though Forge runs as administrator means Windows itself, or the organisation that
+    /// manages the PC, protects this value (D-027). Say so plainly and where to change it by hand.
+    /// </summary>
+    public static string NotChangedMessage(TweakEntry tweak, Exception ex)
+    {
+        if (ex is not UnauthorizedAccessException)
+        {
+            return "Couldn't change it, so nothing was kept: " + ex.Message;
+        }
+
+        var text = "Windows won't let apps change this setting on this PC (it's protected, or managed by an organisation), so nothing was kept.";
+        return string.IsNullOrWhiteSpace(tweak.ByHand) ? text : text + " Change it yourself: " + tweak.ByHand.Trim() + ".";
     }
 
     private static bool Matches(RegValue now, RegSetting want) =>

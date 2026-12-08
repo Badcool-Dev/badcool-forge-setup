@@ -107,7 +107,7 @@ public partial class MainWindow
                     continue;
                 }
 
-                AddAppItem(new AppItem(AppEntry.ForUpdate(p.Name.Length > 0 ? p.Name : p.Id, p.Id, p.Version, p.Available)) { IsInstalled = true });
+                AddAppItem(new AppItem(AppEntry.ForUpdate(p.Name.Length > 0 ? Winget.NameWithoutVersion(p.Name, p.Version) : p.Id, p.Id, p.Version, p.Available)) { IsInstalled = true });
             }
 
             EnsureChip(UpdatesCategory);

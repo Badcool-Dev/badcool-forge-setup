@@ -22,7 +22,8 @@ public sealed record TweakEntry(
     string? Doc,
     IReadOnlyList<RegSetting> Set,
     string Rating = Ratings.Safe,
-    string? Why = null)
+    string? Why = null,
+    string? ByHand = null)
 {
     public bool ShownIn(SetupMode mode, int windowsBuild) =>
         Modes.Contains(ModeKeys.Of(mode)) && (Windows != "11" || windowsBuild >= WindowsVersion.FirstWindows11Build);

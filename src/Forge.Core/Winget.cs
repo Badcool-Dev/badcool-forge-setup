@@ -1,12 +1,51 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace BadcoolForge.Setup.Core;
 
 /// <summary>Builds winget command lines and reads its output. Arguments are always an array, never one shell string.</summary>
-public static class Winget
+public static partial class Winget
 {
     public const string Exe = "winget.exe";
+
+    /// <summary>winget's own package (App Installer). Updating it replaces winget.exe for a moment (D-027).</summary>
+    public const string SelfId = "Microsoft.AppInstaller";
+
+    public static bool IsWingetItself(string wingetId) => string.Equals(wingetId, SelfId, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// The apps in run order: winget's own update goes last, everything else keeps its order (D-027).
+    /// While App Installer updates, winget.exe can't be started, so an app right after it would fail.
+    /// </summary>
+    public static IReadOnlyList<AppEntry> WingetItselfLast(IEnumerable<AppEntry> apps) =>
+        apps.OrderBy(a => IsWingetItself(a.Winget) ? 1 : 0).ToList();
+
+    /// <summary>
+    /// winget's upgrade list often ends a name with the installed version ("Linkus Desktop Client 1.17.4",
+    /// "... Redistributable (x64) - 14.50.35719"). Shown next to "-> new version" that reads like the old
+    /// version is the app's name, so it's cut off when it matches the installed version.
+    /// </summary>
+    public static string NameWithoutVersion(string name, string installedVersion)
+    {
+        var n = name.Trim();
+        var m = TrailingVersion().Match(n);
+        if (!m.Success || m.Groups[1].Value.Trim().Length == 0 || installedVersion.Length == 0)
+        {
+            return n;
+        }
+
+        var v = m.Groups[2].Value;
+        var iv = installedVersion.Trim().TrimStart('v', 'V');
+        return iv.Equals(v, StringComparison.OrdinalIgnoreCase) || iv.StartsWith(v + ".", StringComparison.OrdinalIgnoreCase)
+            || v.StartsWith(iv + ".", StringComparison.OrdinalIgnoreCase)
+            ? m.Groups[1].Value.Trim()
+            : n;
+    }
+
+    // "Name 1.2.3", "Name - 1.2.3" or "Name v1.2.3" at the very end. Group 1 = the name, group 2 = the version.
+    [GeneratedRegex(@"^(.*?)(?:\s+-)?\s+[vV]?(\d+(?:\.\d+)+)$", RegexOptions.CultureInvariant)]
+    private static partial Regex TrailingVersion();
 
     public const string ReturnCodesDoc =
         "https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md";

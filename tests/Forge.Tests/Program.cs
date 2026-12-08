@@ -222,6 +222,56 @@ cts.Cancel();
 var s6 = await runner.RunAsync(pick, pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, cts.Token);
 Check("Stop skips everything not started", s6.Skipped == pick.Count + pickTweaks.Count);
 
+// ---------- winget updating itself, protected settings, update names (D-027) ----------
+var appInstaller = AppEntry.ForUpdate("App Installer", "Microsoft.AppInstaller", "1.28.0", "1.29.380");
+var otherUpdate = AppEntry.ForUpdate("DYMO Connect", "DYMO.DYMOConnect", "1.4.6.37", "1.6.4.6");
+var orderIn = new List<AppEntry> { pick[0], appInstaller, otherUpdate, pick[1] };
+var ordered = Winget.WingetItselfLast(orderIn);
+Check("winget's own update runs after every other app", ordered[^1].Winget == "Microsoft.AppInstaller" && ordered.Count == 4);
+Check("The other apps keep their order", ordered.Take(3).Select(a => a.Id).SequenceEqual(new[] { pick[0].Id, otherUpdate.Id, pick[1].Id }));
+Check("The plan shows winget's own update last too", SetupRunner.Plan(orderIn, []).Last().Id == appInstaller.Id);
+Check("winget itself is recognised in any case", Winget.IsWingetItself("microsoft.appinstaller") && !Winget.IsWingetItself("Microsoft.AppInstallerFileBuilder"));
+
+var orderProc = new FakeProcesses();
+await new SetupRunner(orderProc, new TweakEngine(new FakeRegistry()), _ => { })
+    .RunAsync(orderIn, [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
+Check("A real run starts winget for App Installer last", orderProc.Calls.Count == 4 && orderProc.Calls[^1].Args.Contains("Microsoft.AppInstaller"));
+
+var waits = new List<TimeSpan>();
+var flaky = new FlakyProcesses(failures: 1);
+var flakyLog = new List<string>();
+var flakyRun = await new SetupRunner(flaky, new TweakEngine(new FakeRegistry()), flakyLog.Add) { Wait = t => { waits.Add(t); return Task.CompletedTask; } }
+    .RunAsync([otherUpdate], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
+Check("winget that can't start once is tried again and the app is done", flakyRun.Done == 1 && flakyRun.Failed == 0 && flaky.Tries == 2 && waits.Count == 1);
+Check("The retry is in the log", flakyLog.Any(l => l.Contains("Trying again", StringComparison.Ordinal)));
+
+var dead = new FlakyProcesses(failures: 99);
+var deadRun = await new SetupRunner(dead, new TweakEngine(new FakeRegistry()), _ => { }) { Wait = _ => Task.CompletedTask }
+    .RunAsync([otherUpdate], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
+Check("winget that never starts fails after a few tries, not forever", deadRun.Failed == 1 && dead.Tries == 1 + SetupRunner.StartRetryWaits.Count);
+
+var broken = new FlakyProcesses(failures: 99) { Error = new InvalidOperationException("not a start problem") };
+var brokenRun = await new SetupRunner(broken, new TweakEngine(new FakeRegistry()), _ => { }) { Wait = _ => Task.CompletedTask }
+    .RunAsync([otherUpdate], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
+Check("Only a failed start is retried (an installer is never run twice)", brokenRun.Failed == 1 && broken.Tries == 1);
+
+var widgets = tweaks.Tweaks.Single(t => t.Id == "widgets");
+var protectedReg = new FakeRegistry { FailOnName = "AllowNewsAndInterests" };
+var protectedResult = new TweakEngine(protectedReg).Apply(widgets, new UndoJournal(), false);
+Check("A protected setting says Windows won't allow it, and where to change it by hand",
+    protectedResult.Outcome == TweakOutcome.Failed && protectedResult.Message.Contains("won't let", StringComparison.Ordinal)
+    && protectedResult.Message.Contains("Settings > Personalization > Taskbar", StringComparison.Ordinal), protectedResult.Message);
+Check("Other failures keep the plain message", TweakEngine.NotChangedMessage(widgets, new IOException("disk")).StartsWith("Couldn't change it", StringComparison.Ordinal));
+Check("Every by-hand hint is short and has no markup", tweaks.Tweaks.All(t => t.ByHand is null || (t.ByHand.Length < 200 && !t.ByHand.Contains('<'))));
+
+Check("Update name loses the installed version at the end", Winget.NameWithoutVersion("Linkus Desktop Client 1.17.4", "1.17.4") == "Linkus Desktop Client");
+Check("Update name loses ' - version' when winget's version is longer",
+    Winget.NameWithoutVersion("Microsoft Visual C++ v14 Redistributable (x64) - 14.50.35719", "14.50.35719.0") == "Microsoft Visual C++ v14 Redistributable (x64)");
+Check("A version inside the name stays", Winget.NameWithoutVersion("Microsoft Windows Desktop Runtime - 8.0.30 (x64)", "8.0.30") == "Microsoft Windows Desktop Runtime - 8.0.30 (x64)");
+Check("A number that isn't the installed version stays", Winget.NameWithoutVersion("Office 2016", "16.0.4266") == "Office 2016"
+    && Winget.NameWithoutVersion("Python 3.12", "3.13.1") == "Python 3.12");
+Check("A name that is only a version stays", Winget.NameWithoutVersion("1.2.3", "1.2.3") == "1.2.3");
+
 // ---------- versions and updates (D-012) ----------
 Check("v1.2.3 parses", AppVersion.TryParse("v1.2.3", out var v123) && v123 == new AppVersion(1, 2, 3));
 Check("1.2 parses as 1.2.0", AppVersion.TryParse("1.2", out var v12) && v12 == new AppVersion(1, 2, 0));
@@ -676,6 +726,26 @@ internal sealed class FakeProcesses : IProcessRunner
         Calls.Add((file, args));
         onLine("Successfully installed");
         return Task.FromResult(ExitCode);
+    }
+}
+
+/// <summary>Throws instead of starting winget the first few times, like Windows does while App Installer updates.</summary>
+internal sealed class FlakyProcesses(int failures) : IProcessRunner
+{
+    public int Tries { get; private set; }
+
+    public Exception Error { get; init; } = new System.ComponentModel.Win32Exception(1920, "The file cannot be accessed by the system.");
+
+    public Task<int> RunAsync(string file, IReadOnlyList<string> args, Action<string> onLine, CancellationToken ct)
+    {
+        Tries++;
+        if (Tries <= failures)
+        {
+            throw Error;
+        }
+
+        onLine("Successfully installed");
+        return Task.FromResult(0);
     }
 }
 

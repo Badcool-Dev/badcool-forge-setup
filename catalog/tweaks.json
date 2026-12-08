@@ -238,7 +238,8 @@
           "dword": 0
         }
       ],
-      "rating": "safe"
+      "rating": "safe",
+      "byHand": "Settings > Personalization > Taskbar > Widgets (Windows 10: right-click the taskbar > News and interests > Turn off)"
     },
     {
       "id": "file-extensions",
