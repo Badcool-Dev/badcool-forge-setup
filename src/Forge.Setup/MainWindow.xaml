@@ -603,13 +603,17 @@
         <!-- 4. Review and run -->
         <DockPanel x:Name="RunPanel" Visibility="Collapsed" PreviewMouseDown="OnRunPanelMouseDown">
           <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Review and run" Style="{StaticResource H1}" />
-            <TextBlock x:Name="RunSub" Style="{StaticResource Sub}" Margin="0,4,0,12" />
+            <DockPanel>
+              <TextBlock x:Name="RunCount" DockPanel.Dock="Right" FontFamily="{StaticResource Mono}"
+                         Foreground="{StaticResource Ember}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              <TextBlock x:Name="RunHeading" Text="Review and run" Style="{StaticResource H1}" />
+            </DockPanel>
+            <TextBlock x:Name="RunSub" AutomationProperties.LiveSetting="Polite" Style="{StaticResource Sub}" Margin="0,4,0,12" />
             <TextBlock x:Name="ResumeCountdownText" Visibility="Collapsed" Foreground="{StaticResource Ember}" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
             <CheckBox x:Name="TestModeBox" Checked="OnTestModeChanged" Unchecked="OnTestModeChanged" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="Test mode" FontWeight="SemiBold" />
-                <TextBlock Style="{StaticResource Sub}" Text="Shows exactly what would happen. Installs nothing and changes nothing." />
+                <TextBlock Style="{StaticResource Sub}" Text="Preview the plan without installing apps or changing settings. Source checks run only during live setup." />
               </StackPanel>
             </CheckBox>
             <CheckBox x:Name="RestoreBox" IsChecked="True" Checked="OnRunOptionChanged" Unchecked="OnRunOptionChanged" Margin="0,0,0,12" Visibility="Collapsed">
@@ -621,10 +625,10 @@
             <CheckBox x:Name="UpgradeAllBox" Checked="OnRunOptionChanged" Unchecked="OnRunOptionChanged" Margin="0,0,0,12">
               <StackPanel>
                 <TextBlock Text="Also update every other app" FontWeight="SemiBold" />
-                <TextBlock Style="{StaticResource Sub}" Text="After the installs, runs winget upgrade --all for every app winget knows on this PC." />
+                <TextBlock Style="{StaticResource Sub}" Text="After the selected apps, update all eligible apps from the winget source." />
               </StackPanel>
             </CheckBox>
-            <ProgressBar x:Name="RunProgress" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,10" />
+            <ProgressBar x:Name="RunProgress" AutomationProperties.Name="Completed setup steps" Minimum="0" Maximum="1" Value="0" Margin="0,0,0,10" />
           </StackPanel>
           <ListBox x:Name="PlanList" ItemTemplate="{StaticResource PlanTemplate}" VirtualizingPanel.ScrollUnit="Pixel">
             <ListBox.ItemContainerStyle>

@@ -67,6 +67,18 @@ Logs are in `C:\ProgramData\BadcoolForge\Setup\Logs`. Send the newest log with a
 ## J. No winget (only if you have a spare PC or VM)
 - [ ] J1. On a PC without winget, the "Install winget" chip shows; it asks first, then installs App Installer.
 
+## WinGet source checks for issue #1
+
+Use a disposable Windows 11 VM. Select only 7-Zip, leave **Also update every other app** off and start with a clean snapshot. Never damage or reset a working source to induce a failure.
+
+- [ ] Preview the plan in Test mode. Verify the run contains no new source probe or refresh.
+- [ ] Run with working WinGet. The source check precedes the install and the counter reaches 1 / 1. Check the report.
+- [ ] On a VM with the reported missing data or failed source open, check the exact source, code and command in the dialog. Press Enter to verify the default is No. Verify one failed check, a skipped app and no new restore point, changes or resume registration.
+- [ ] Repeat and accept one refresh. Check for a second lookup before any installer. A failed refresh or recheck must block setup without a second prompt.
+- [ ] Press Stop during a slow check. Verify no installer starts, the report records the stop and the app does not celebrate success.
+- [ ] On the affected VM, run a one-app loadout with `--run --yes --exit`. Verify exit code 1, no prompt or source update, and the same problem in the activity log and report.
+- [ ] Save the results separately for each run. Mark any unavailable VM condition as untested.
+
 ## K. General feel (5 min)
 - [ ] K1. Keyboard only: Enter next, Alt+Left back, Space ticks, `/` search, Esc.
 - [ ] K2. Resize the window small and large; nothing is cut off. Try 125% and 150% Windows scaling.

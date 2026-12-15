@@ -26,6 +26,7 @@ public sealed record PlanItem(string Kind, string Id, string Title)
     public const string Upgrade = "upgrade";
     public const string Remove = "remove";
 
+    public static readonly PlanItem SourceCheck = new("WinGet", "source-check", "Source check");
     public static readonly PlanItem RestorePoint = new(Restore, "restore-point", "Restore point");
     public static readonly PlanItem UpgradeAll = new(Upgrade, "upgrade-all", "Update every other app");
 }
@@ -43,7 +44,11 @@ public sealed record RunExtras(
     public static readonly RunExtras None = new(false, null);
 }
 
-public sealed record RunSummary(int Done, int AlreadyThere, int WouldRun, int Failed, int Skipped, bool ExplorerRestartSuggested);
+public sealed record RunSummary(int Done, int AlreadyThere, int WouldRun, int Failed, int Skipped, bool ExplorerRestartSuggested)
+{
+    public bool Stopped { get; init; }
+    public string? SourceError { get; init; }
+}
 
 /// <summary>
 /// Runs the plan in order: apps first (one winget install at a time, installers fight otherwise),
@@ -58,6 +63,13 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
     public static readonly IReadOnlyList<TimeSpan> StartRetryWaits = [TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10)];
 
     public event Action<PlanItem, ItemState, string>? ItemChanged;
+
+    /// <summary>Absent for unattended runs. Never perform a repair without explicit consent.</summary>
+    public Func<SourceRefresh, bool>? ConfirmSourceRefresh { get; init; }
+    public TimeSpan SourceCommandTimeout { get; init; } = TimeSpan.FromSeconds(45);
+
+    /// <summary>Arm restart recovery only after all checks have passed, never in Test mode.</summary>
+    public event Action? BeforeChanges;
 
     /// <summary>Waits between tries. Tests replace it so they don't really wait.</summary>
     public Func<TimeSpan, Task> Wait { get; init; } = t => Task.Delay(t);
@@ -96,6 +108,39 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
         int done = 0, already = 0, would = 0, failed = 0, skipped = 0;
         var explorer = false;
         log(testMode ? "Test mode: nothing will be installed or changed." : "Run started.");
+
+        string? sourceError = null;
+        if (!testMode)
+        {
+            var sources = new WingetSources(processes, log, SourceCommandTimeout, ConfirmSourceRefresh);
+            try
+            {
+                sourceError = await sources.CheckAsync(apps, extras.UpgradeAll, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                log("Stopped while checking WinGet sources.");
+            }
+
+            if (sourceError is not null || ct.IsCancellationRequested)
+            {
+                if (sourceError is not null)
+                {
+                    failed++;
+                    Report(PlanItem.SourceCheck, ItemState.Failed, sourceError);
+                }
+
+                foreach (var item in Plan(apps, settings, extras))
+                {
+                    skipped++;
+                    Report(item, ItemState.Skipped, sourceError is null ? "Stopped before setup." : "Source check failed.");
+                }
+
+                return Finish();
+            }
+
+            BeforeChanges?.Invoke();
+        }
 
         if (extras.RestorePoint is { } makeRestorePoint)
         {
@@ -147,6 +192,13 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 continue;
             }
 
+            if (sourceError is not null)
+            {
+                skipped++;
+                Report(item, ItemState.Skipped, "WinGet source unavailable.");
+                continue;
+            }
+
             var args = app.IsUpdate ? Winget.UpgradeArgs(app.Winget) : Winget.InstallArgs(app);
             if (testMode)
             {
@@ -181,6 +233,22 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 continue;
             }
 
+            if (Winget.IsSourceFailure(code))
+            {
+                sourceError = SourceLost(app.IsUpdate ? AppEntry.WingetSource : app.SourceName, code);
+                failed++;
+                Report(item, ItemState.Failed, sourceError);
+                continue;
+            }
+
+            // An old copy is expected during upgrades. Presence cannot prove the update succeeded.
+            if (app.IsUpdate)
+            {
+                failed++;
+                Report(item, ItemState.Failed, $"Update could not be confirmed ({Winget.Hex(code)}). Check the installed version.");
+                continue;
+            }
+
             // winget has many non-zero codes, some of which still leave the app installed.
             // Ask Windows what is really installed instead of guessing from the code.
             var nowInstalled = await SafeInstalled(installedNow);
@@ -204,6 +272,11 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             {
                 skipped++;
                 Report(item, ItemState.Skipped, "Stopped before this one.");
+            }
+            else if (sourceError is not null)
+            {
+                skipped++;
+                Report(item, ItemState.Skipped, "WinGet source unavailable.");
             }
             else if (testMode)
             {
@@ -238,7 +311,12 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
                 else
                 {
                     failed++;
-                    Report(item, ItemState.Failed, $"winget returned {Winget.Hex(code)}; some apps may not have updated. See the activity log.");
+                    if (Winget.IsSourceFailure(code))
+                    {
+                        sourceError = SourceLost(AppEntry.WingetSource, code);
+                    }
+
+                    Report(item, ItemState.Failed, sourceError ?? $"winget returned {Winget.Hex(code)}; some apps may not have updated. See the activity log.");
                 }
             }
         }
@@ -317,9 +395,21 @@ public sealed class SetupRunner(IProcessRunner processes, TweakEngine tweaks, Ac
             }
         }
 
-        var summary = new RunSummary(done, already, would, failed, skipped, explorer);
-        log($"Finished: {done} done, {already} already there, {would} in test mode, {failed} failed, {skipped} skipped.");
-        return summary;
+        return Finish();
+
+        RunSummary Finish()
+        {
+            var stopped = ct.IsCancellationRequested && skipped > 0;
+            log($"{(stopped ? "Stopped" : "Finished")}: {done} done, {already} already there, {would} in test mode, {failed} failed, {skipped} skipped.");
+            return new RunSummary(done, already, would, failed, skipped, explorer)
+            {
+                Stopped = stopped,
+                SourceError = sourceError,
+            };
+        }
+
+        static string SourceLost(string source, int code) =>
+            $"WinGet lost access to '{source}' ({Winget.Hex(code)}). Check source access and review what installed before trying again.";
     }
 
     /// <summary>

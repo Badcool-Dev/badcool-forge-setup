@@ -207,8 +207,12 @@ Check("Test mode reports every item as would-run", testSummary.WouldRun == pick.
 var saved = 0;
 var liveJournal = new UndoJournal();
 var liveSummary = await runner.RunAsync(pick, pickTweaks, liveJournal, () => saved++, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), testMode: false, CancellationToken.None);
-Check("Live run calls winget once per app", fakeProc.Calls.Count == pick.Count && fakeProc.Calls.All(c => c.File == Winget.Exe));
+Check("Live run checks the source once and installs each app once", fakeProc.Calls.Count == pick.Count + 1
+    && fakeProc.Calls[0].Args[0] == "search" && fakeProc.Calls.Skip(1).All(c => c.Args[0] == "install")
+    && fakeProc.Calls.All(c => c.File == Winget.Exe));
 Check("Live run applies the settings and saves the journal each time", liveSummary.Done == pick.Count + pickTweaks.Count && saved == pickTweaks.Count && liveJournal.Entries.Count == pickTweaks.Count);
+
+await SourceTests.RunAsync(pick, apps.Apps.First(a => a.IsStore), pickTweaks, (name, ok) => Check(name, ok));
 
 var failing = new FakeProcesses { ExitCode = unchecked((int)0x8A150101) };
 var r4 = new SetupRunner(failing, new TweakEngine(new FakeRegistry()), _ => { });
@@ -235,7 +239,7 @@ Check("winget itself is recognised in any case", Winget.IsWingetItself("microsof
 var orderProc = new FakeProcesses();
 await new SetupRunner(orderProc, new TweakEngine(new FakeRegistry()), _ => { })
     .RunAsync(orderIn, [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
-Check("A real run starts winget for App Installer last", orderProc.Calls.Count == 4 && orderProc.Calls[^1].Args.Contains("Microsoft.AppInstaller"));
+Check("A real run starts winget for App Installer last", orderProc.Calls.Count == 5 && orderProc.Calls[^1].Args.Contains("Microsoft.AppInstaller"));
 
 var waits = new List<TimeSpan>();
 var flaky = new FlakyProcesses(failures: 1);
@@ -345,7 +349,7 @@ var testX = await runX.RunAsync(pick2(), pickTweaks, new UndoJournal(), () => { 
 Check("Test mode makes no restore point and updates nothing", restoreCalls == 0 && procX.Calls.Count == 0 && testX.WouldRun == pick2().Count + pickTweaks.Count + 2);
 var liveX = await runX.RunAsync(pick2(), pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None, extras);
 Check("Live run makes the restore point once", restoreCalls == 1);
-Check("Live run calls winget upgrade --all once, after the installs", procX.Calls.Count == pick2().Count + 1 && procX.Calls[^1].Args.SequenceEqual(Winget.UpgradeAllArgs()));
+Check("Live run calls winget upgrade --all once, after the installs", procX.Calls.Count == pick2().Count + 2 && procX.Calls[^1].Args.SequenceEqual(Winget.UpgradeAllArgs()));
 var noRestore = new RunExtras(false, () => Task.FromResult((false, "System Restore is off.")));
 var liveY = await new SetupRunner(new FakeProcesses(), new TweakEngine(new FakeRegistry()), _ => { })
     .RunAsync([], pickTweaks, new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None, noRestore);
@@ -496,7 +500,7 @@ Check("Update uses winget upgrade", Winget.UpgradeArgs("Mozilla.Firefox").Take(4
 var upd = AppEntry.ForUpdate("Mozilla Firefox", "Mozilla.Firefox", "133.0", "134.0.1");
 var updProc = new FakeProcesses();
 await new SetupRunner(updProc, new TweakEngine(new FakeRegistry()), _ => { }).RunAsync([upd], [], new UndoJournal(), () => { }, () => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>()), false, CancellationToken.None);
-Check("An update row runs winget upgrade, not install", updProc.Calls.Single().Args[0] == "upgrade");
+Check("An update row runs winget upgrade, not install", updProc.Calls.Select(c => c.Args[0]).SequenceEqual(["search", "upgrade"]));
 Check("Update rows carry no licence badge", Licences.Label(upd.Licence) == "" && !Licences.NeedsBusinessCheck(upd.Licence));
 var srch = AppEntry.FromSearch("VSCodium", "VSCodium.VSCodium");
 Check("Search results are marked not reviewed", Licences.Label(srch.Licence) == "Not reviewed by Forge");
@@ -726,7 +730,7 @@ internal sealed class FakeProcesses : IProcessRunner
     {
         Calls.Add((file, args));
         onLine("Successfully installed");
-        return Task.FromResult(ExitCode);
+        return Task.FromResult(args[0] == "search" ? 0 : ExitCode);
     }
 }
 
@@ -739,6 +743,11 @@ internal sealed class FlakyProcesses(int failures) : IProcessRunner
 
     public Task<int> RunAsync(string file, IReadOnlyList<string> args, Action<string> onLine, CancellationToken ct)
     {
+        if (args[0] == "search")
+        {
+            return Task.FromResult(0);
+        }
+
         Tries++;
         if (Tries <= failures)
         {

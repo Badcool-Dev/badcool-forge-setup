@@ -50,7 +50,24 @@ public static partial class Winget
     public const string ReturnCodesDoc =
         "https://github.com/microsoft/winget-cli/blob/master/doc/windows/package-manager/winget/returnCodes.md";
 
-    public static IReadOnlyList<string> InstallArgs(string id, string source = AppEntry.WingetSource)
+    public const int PackageNotFound = unchecked((int)0x8A150014);
+
+    public static bool CanRefreshSource(int code) => (uint)code is 0x8A15000F or 0x8A150045;
+
+    public static bool IsSourceFailure(int code) => CanRefreshSource(code)
+        || (uint)code is 0x8A15000B or 0x8A150012 or 0x8A150015 or 0x8A15004B;
+
+    internal static IReadOnlyList<string> SourceLookupArgs(string id, string source)
+    {
+        ValidatePackage(id, source);
+        return ["search", "--id", id, "--exact", "--source", source,
+            "--accept-source-agreements", "--disable-interactivity"];
+    }
+
+    internal static IReadOnlyList<string> SourceUpdateArgs(string source) =>
+        ["source", "update", "--name", source, "--disable-interactivity"];
+
+    private static void ValidatePackage(string id, string source)
     {
         var valid = source switch
         {
@@ -62,7 +79,11 @@ public static partial class Winget
         {
             throw new ArgumentException($"'{id}' isn't a valid {source} ID.", nameof(id));
         }
+    }
 
+    public static IReadOnlyList<string> InstallArgs(string id, string source = AppEntry.WingetSource)
+    {
+        ValidatePackage(id, source);
         return
         [
             "install", "--id", id, "--exact", "--source", source, "--silent",

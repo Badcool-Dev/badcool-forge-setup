@@ -278,10 +278,17 @@ public partial class MainWindow : Window
         var file = Path.Combine(Path.GetTempPath(), $"forge-export-{Guid.NewGuid():N}.json");
         try
         {
-            await processes.RunAsync(Winget.Exe, Winget.ExportArgs(file), _ => { }, CancellationToken.None);
-            return File.Exists(file)
-                ? Winget.ParseExport(await File.ReadAllTextAsync(file))
-                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            var code = await processes.RunAsync(Winget.Exe, Winget.ExportArgs(file), _ => { }, timeout.Token);
+            if (code != 0 || !File.Exists(file))
+            {
+                log.Write(code != 0
+                    ? $"WinGet export failed ({Winget.Hex(code)}). Installed app inventory is unavailable."
+                    : "WinGet export produced no inventory file.");
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+
+            return Winget.ParseExport(await File.ReadAllTextAsync(file));
         }
         catch (Exception ex)
         {
@@ -636,16 +643,27 @@ public partial class MainWindow : Window
 
         RunProgress.Value = 0;
         RunProgress.Maximum = Math.Max(1, plan.Count);
+        RunHeading.Text = "Review and run";
+        RunCount.Text = plan.Count switch { 0 => "", 1 => "1 step", _ => $"{plan.Count} steps" };
         RunSub.Text = plan.Count == 0
-            ? "Nothing is selected. Go back and tick some apps or settings."
-            : $"{pickedApps.Count} app(s) to install, then {pickedTweaks.Count} setting(s) to change, in this order. Stop takes effect between items, never in the middle of an install. Press Forge it when ready.";
-        if (!wingetOk && pickedApps.Count > 0)
+            ? "Select apps, settings or updates to start."
+            : $"{pickedApps.Count} apps and updates   ·   {pickedTweaks.Count} settings   ·   {PickedBloat().Count} removals"
+                + (UpgradeAllBox.IsChecked == true ? "   ·   Update all" : "");
+        if (!wingetOk && (pickedApps.Count > 0 || UpgradeAllBox.IsChecked == true))
         {
             RunSub.Text += " winget isn't working on this PC, so apps can't be installed.";
         }
     }
 
-    private async Task RunAsync()
+    private bool ConfirmSourceRefresh(SourceRefresh request) =>
+        MessageBox.Show(this,
+            $"WinGet couldn't read the '{request.Source}' catalog ({Winget.Hex(request.Code)}).\n\n" +
+            $"Refresh this source once and check it again?\n\n{request.Command}\n\n" +
+            "Choose No to stop setup. Forge will not reset sources or change policies.",
+            "Refresh WinGet source?", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private async Task RunAsync(bool automatic = false)
     {
         var pickedApps = plan.Where(p => p.Item.Kind == PlanItem.App)
             .Select(p => apps.First(a => a.Entry.Id == p.Item.Id).Entry).ToList();
@@ -656,20 +674,37 @@ public partial class MainWindow : Window
             return;
         }
 
-        BeginResume(pickedApps, pickedTweaks, PickedBloat(), UpgradeAllBox.IsChecked == true);
+        var extras = CurrentExtras(pickedTweaks.Count > 0 || PickedBloat().Count > 0);
         ResumeChip.Visibility = Visibility.Collapsed;
         CancelResumeCountdown(quiet: true);
         running = true;
         runStarted = DateTime.Now;
         stopper = new CancellationTokenSource();
-        TestModeBox.IsEnabled = false;
+        TestModeBox.IsEnabled = RestoreBox.IsEnabled = UpgradeAllBox.IsEnabled = false;
+        RunHeading.Text = testMode ? "Previewing setup" : "Running setup";
+        RunCount.Text = $"0 / {plan.Count}";
+        if (!testMode && (pickedApps.Count > 0 || extras.UpgradeAll))
+        {
+            RunSub.Text = "Checking WinGet sources… Stop cancels these checks.";
+        }
+
         UpdateRail();
         UpdateButtons();
 
         var finished = 0;
-        var runner = new SetupRunner(processes, engine, log.Write);
+        var runner = new SetupRunner(processes, engine, log.Write)
+        {
+            ConfirmSourceRefresh = unattended || automatic || App.SelfCheckFolder is not null ? null : ConfirmSourceRefresh,
+        };
+        runner.BeforeChanges += () => BeginResume(pickedApps, pickedTweaks, extras.Remove ?? [], extras.UpgradeAll);
         runner.ItemChanged += (item, state, detail) => Dispatcher.Invoke(() =>
         {
+            if (item == PlanItem.SourceCheck)
+            {
+                plan.Insert(0, new PlanRow(item) { State = state, Detail = detail });
+                return;
+            }
+
             var row = plan.FirstOrDefault(r => r.Item == item);
             if (row is null)
             {
@@ -678,22 +713,23 @@ public partial class MainWindow : Window
 
             row.State = state;
             row.Detail = detail;
-            if (state is not (ItemState.Running or ItemState.WouldRun))
+            if (state == ItemState.Running)
+            {
+                RunSub.Text = $"{item.Title}  ·  Stop takes effect after this step.";
+                PlanList.ScrollIntoView(row);
+                return;
+            }
+
+            if (state != ItemState.WouldRun)
             {
                 ResumeItemFinished(item);
             }
-            if (state == ItemState.Running)
-            {
-                PlanList.ScrollIntoView(row);
-            }
-            else if (state == ItemState.Done)
+
+            RunProgress.Value = ++finished;
+            RunCount.Text = $"{finished} / {RunProgress.Maximum}";
+            if (state == ItemState.Done)
             {
                 Dispatcher.InvokeAsync(() => Sparks(FindInRow(PlanList, row, "Dot"), 12), System.Windows.Threading.DispatcherPriority.Loaded);
-            }
-            else
-            {
-                finished++;
-                RunProgress.Value = finished;
             }
         });
 
@@ -701,24 +737,33 @@ public partial class MainWindow : Window
         try
         {
             summary = await runner.RunAsync(pickedApps, pickedTweaks, journal, SaveJournal, InstalledNowAsync, testMode, stopper.Token,
-                CurrentExtras(pickedTweaks.Count > 0 || PickedBloat().Count > 0));
+                extras);
+            if (resumeState is not null)
+            {
+                EndResume();
+            }
+
+            NextButton.IsEnabled = false;
+            RunSub.Text = "Preparing the report…";
+            if (!testMode && !summary.Stopped && summary.SourceError is null && pickedApps.Count > 0)
+            {
+                await RefreshInstalledAsync();
+            }
+
+            RefreshTweakStates();
+            if (plan.Any(r => r.Item.Kind == PlanItem.Remove && r.State is ItemState.Done or ItemState.Failed))
+            {
+                await RefreshBloatAsync();
+            }
         }
         finally
         {
-            EndResume();
             running = false;
-            TestModeBox.IsEnabled = true;
+            TestModeBox.IsEnabled = RestoreBox.IsEnabled = UpgradeAllBox.IsEnabled = true;
             stopper.Dispose();
             stopper = null;
         }
 
-        if (!testMode && pickedApps.Count > 0)
-        {
-            await RefreshInstalledAsync();
-        }
-
-        RefreshTweakStates();
-        await RefreshBloatAsync();
         ShowDone(summary);
         AfterRun(summary);
     }
@@ -726,20 +771,32 @@ public partial class MainWindow : Window
     private void ShowDone(RunSummary s)
     {
         lastSummary = s;
-        // The medallion: molten when forged clean, an empty ring for a test run, red when something failed.
-        DoneMedal.Fill = (Brush)FindResource(testMode ? "Field" : s.Failed == 0 ? "Molten" : "BadBg");
-        DoneMedal.Stroke = (Brush)FindResource(testMode ? "Ember" : s.Failed == 0 ? "Ember" : "BadFg");
+        var incomplete = s.Stopped || s.Failed > 0;
+        DoneMedal.Fill = (Brush)FindResource(incomplete ? "BadBg" : testMode ? "Field" : "Molten");
+        DoneMedal.Stroke = (Brush)FindResource(incomplete ? "BadFg" : "Ember");
         DoneMedal.StrokeThickness = 1.5;
-        DoneMark.Stroke = (Brush)FindResource(testMode ? "Ember" : s.Failed == 0 ? "EmberFg" : "BadFg");
-        if (testMode)
+        DoneMark.Data = Geometry.Parse(incomplete ? "M 0,0 L 0,13 M 0,20 L 0,21" : "M 0,9 L 7,16 L 22,0");
+        DoneMark.Stroke = (Brush)FindResource(incomplete ? "BadFg" : testMode ? "Ember" : "EmberFg");
+        var counts = $"{s.Done} done   ·   {s.AlreadyThere} already there   ·   {s.Failed} failed   ·   {s.Skipped} skipped";
+        if (s.SourceError is { } problem)
+        {
+            DoneTitle.Text = plan.Any(r => r.Item == PlanItem.SourceCheck) ? "Setup blocked before it started" : "WinGet interrupted setup";
+            DoneText.Text = $"{problem}\n\n{counts}";
+        }
+        else if (s.Stopped)
+        {
+            DoneTitle.Text = "Setup stopped";
+            DoneText.Text = counts;
+        }
+        else if (testMode)
         {
             DoneTitle.Text = "Test run finished. Nothing was changed.";
             DoneText.Text = $"{s.WouldRun} item(s) would run, {s.AlreadyThere} already set. Untick Test mode and press Forge it to do it for real.";
         }
         else
         {
-            DoneTitle.Text = s.Failed == 0 ? "Forged." : "Forged, with problems";
-            DoneText.Text = $"{s.Done} done, {s.AlreadyThere} already there, {s.Failed} failed, {s.Skipped} skipped. Failed items show their winget code in the activity log.";
+            DoneTitle.Text = s.Failed == 0 ? "Forged." : "Setup finished with errors";
+            DoneText.Text = counts + (s.Failed > 0 ? "\nOpen the report for the failed steps." : "");
             if (s.Failed == 0 && s.Done > 0)
             {
                 var seconds = (DateTime.Now - runStarted).TotalSeconds;
@@ -753,7 +810,7 @@ public partial class MainWindow : Window
 
         ExplorerNote.Visibility = Vis(!testMode && s.ExplorerRestartSuggested);
         GoTo(DoneStep);
-        var clean = !testMode && s.Failed == 0 && s.Done > 0;
+        var clean = !testMode && !incomplete && s.Done > 0;
         StampMedal(celebrate: clean);
         if (clean && stats.Sound && App.SelfCheckFolder is null)
         {
@@ -884,7 +941,8 @@ public partial class MainWindow : Window
                 break;
             case RunStep when running:
                 stopper?.Cancel();
-                log.Write("Stopping after the current item...");
+                RunSub.Text = "Stopping setup…";
+                log.Write("Stop requested.");
                 NextButton.IsEnabled = false;
                 break;
             case RunStep:
@@ -1051,7 +1109,7 @@ public partial class MainWindow : Window
 
         UpdateChip.IsEnabled = !running;
         BackButton.IsEnabled = !running && step > ModeStep && step != DoneStep;
-        var appsInPlan = plan.Any(p => p.Item.Kind == PlanItem.App);
+        var appsInPlan = plan.Any(p => p.Item.Kind is PlanItem.App or PlanItem.Upgrade);
         NextButton.IsEnabled = step switch
         {
             ModeStep => mode is not null,
@@ -1178,9 +1236,13 @@ public partial class MainWindow : Window
         }
 
         var answer = MessageBox.Show(this,
-            "An install is running. If you close now, that installer keeps going on its own and nothing after it runs. Close anyway?",
-            "Badcool Forge Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            "Setup is running. Closing can interrupt the report and leave an active installer running. Close anyway?",
+            "Badcool Forge Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
         e.Cancel = answer != MessageBoxResult.Yes;
+        if (!e.Cancel)
+        {
+            stopper?.Cancel();
+        }
     }
 
     // ---------------------------------------------------------------- self-check hooks

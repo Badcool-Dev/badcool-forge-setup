@@ -95,7 +95,7 @@ public static class ExitCodes
     /// <summary>Everything ran (or was already there).</summary>
     public const int Ok = 0;
 
-    /// <summary>The run finished, but at least one item failed. The report says which.</summary>
+    /// <summary>A run stopped early or at least one item failed. The report says which.</summary>
     public const int Failed = 1;
 
     /// <summary>Nothing ran: a wrong option, or the loadout couldn't be read or was refused.</summary>
@@ -104,5 +104,5 @@ public static class ExitCodes
     /// <summary>Forge itself hit an error it didn't expect.</summary>
     public const int Crashed = 3;
 
-    public static int For(RunSummary s) => s.Failed > 0 ? Failed : Ok;
+    public static int For(RunSummary s) => s.Failed > 0 || s.Stopped ? Failed : Ok;
 }

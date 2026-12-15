@@ -103,13 +103,20 @@ public partial class MainWindow
 
     private void WriteReport(RunSummary s)
     {
+        LastReportPath = null;
+        ReportButton.Visibility = Visibility.Collapsed;
         var notes = new List<string>();
+        if (s.Stopped)
+        {
+            notes.Add("Setup was stopped before the plan finished.");
+        }
+
         if (!SystemInfo.IsAdmin)
         {
             notes.Add("Forge didn't run as administrator, so installs for all users may be missing.");
         }
 
-        if (!wingetOk && plan.Any(r => r.Item.Kind == PlanItem.App))
+        if (s.SourceError is null && !wingetOk && plan.Any(r => r.Item.Kind is PlanItem.App or PlanItem.Upgrade))
         {
             notes.Add("winget wasn't working on this PC, so apps couldn't be installed.");
         }

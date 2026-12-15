@@ -204,7 +204,9 @@ public sealed class PlanRow(PlanItem item) : Observable
         PlanItem.App => "App",
         PlanItem.Restore => "Windows",
         PlanItem.Upgrade => "Update",
-        _ => "Setting",
+        PlanItem.Tweak => "Setting",
+        PlanItem.Remove => "Removal",
+        _ => item.Kind,
     };
 
     public ItemState State

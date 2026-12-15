@@ -130,6 +130,8 @@ internal static class SelfCheck
             await Shot(w, folder, "10a-heating");
             await running;
             await Shot(w, folder, "10-real-done");
+            Check("Progress includes successful steps", w.RunProgress.Value == w.PlanRows.Count
+                && w.RunProgress.Value == w.RunProgress.Maximum && w.PlanRows.Any(r => r.State == ItemState.Done));
             var restoreRow = w.PlanRows.FirstOrDefault(r => r.Item.Kind == PlanItem.Restore);
             Check("Restore point handled without failing the run", restoreRow?.State is ItemState.Done or ItemState.Skipped,
                 $"{restoreRow?.StateText}: {restoreRow?.Detail}");

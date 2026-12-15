@@ -171,7 +171,7 @@ public partial class MainWindow
             if (step == RunStep && !running && plan.Count > 0)
             {
                 log.Write(startedLog);
-                await RunAsync();
+                await RunAsync(automatic: true);
             }
         };
         resumeTimer.Start();
