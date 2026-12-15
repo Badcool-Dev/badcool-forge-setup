@@ -148,3 +148,6 @@ Found in the activity logs of two real runs on a Windows 11 Pro 25H2 PC (build 2
 
 ## D-028 · Verify WinGet catalogs before a live plan
 A successful version check cannot establish catalog readiness. Probe one selected ID per required source before arming resume, creating a restore point or changing the PC. A package miss establishes a response. Only missing data and open failures can offer one named refresh per plan, defaulting to No. Automatic runs never consent. Limit each source command to 45 seconds and pass cancellation through. Never retry a launched installer. Keep Test mode free of new probes and preserve pending resume data.
+
+## D-029 · Keep app selection visible on smaller displays
+The activity column collapses below 1150 device-independent pixels and can be reopened from the bottom bar. The step rail yields to the work area on narrow windows. Filtering uses the same live app collection as the plan, so clearing a search or changing categories preserves selections. The first screen uses native vector illustrations and the existing keyboard shortcuts.

@@ -61,6 +61,13 @@ internal static class SelfCheck
             w.Show(MainWindow.StepApps);
             await Shot(w, folder, "02-business-apps");
             Check("Business mode hides games", w.AppItems.All(a => a.Category != "Gaming"));
+            w.SelectedOnly.IsChecked = true;
+            Check("Selected only matches the plan", w.AppList.Items.Count == w.AppItems.Count(a => a.IsChecked));
+            w.SearchBox.Text = "NoSuchApp-152549543";
+            Check("Unmatched search shows no apps", w.AppList.Items.Count == 0);
+            w.SelectedOnly.IsChecked = false;
+            w.SearchBox.Clear();
+            Check("Clearing filters restores the catalog", w.AppList.Items.Count == w.AppItems.Count());
             w.Show(MainWindow.StepSettings);
             await Shot(w, folder, "03-business-settings");
             Check("Business mode offers no Windows settings", w.TweakItems.Count == 0);

@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.5.0 (in progress, on `dev`)
+- A new profile picker, collapsible activity log, clearer step navigation and higher contrast. Filter to selected apps, clear empty searches and review the live count before running.
 - [#1](https://github.com/Badcool-Dev/badcool-forge-setup/issues/1) checks required WinGet sources before setup and offers one optional refresh for missing or unreadable source data. Source failures now stop further installations and upgrades. Failed inventory exports have separate log entries.
 - Review shows the step count and active task. Successful steps advance the progress bar. Stopped runs no longer count as clean completions, and the presence of an older version cannot hide a failed upgrade.
 - **Fixes from the first real runs on Windows 11** (D-027): an App Installer (winget) update now runs after every other app, and when Windows can't start winget Forge waits and tries again (3 s, then 10 s), so the app after winget's own update no longer fails. A setting Windows protects (like Widgets on current Windows 11) now says so and where to change it by hand, instead of "unauthorized operation". Update rows no longer show the old version in the name ("Linkus Desktop Client 1.17.4"). Hand-over reports have seconds in their file name, so two runs in the same minute no longer share one report file.

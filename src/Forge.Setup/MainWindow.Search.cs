@@ -61,6 +61,7 @@ public partial class MainWindow
 
             EnsureChip(FoundCategory);
             log.Write($"winget search “{query.Trim()}”: {found.Count} found, {added} not already in the list. They're marked Not reviewed by Forge.");
+            SelectedOnly.IsChecked = false;
             SelectCategory(added > 0 ? FoundCategory : AllCategories);
         }
         catch (Exception ex)
@@ -112,6 +113,8 @@ public partial class MainWindow
 
             EnsureChip(UpdatesCategory);
             log.Write($"Updates: {list.Count - skipped} available{(skipped > 0 ? $", {skipped} skipped by you" : "")}. Tick the ones you want, then Forge it.");
+            SearchBox.Clear();
+            SelectedOnly.IsChecked = false;
             SelectCategory(UpdatesCategory);
         }
         catch (Exception ex)

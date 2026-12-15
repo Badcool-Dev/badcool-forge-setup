@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:BadcoolForge.Setup"
         Title="Badcool Forge Setup"
-        Width="1220" Height="800" MinWidth="1000" MinHeight="640"
+        Width="1220" Height="800" MinWidth="860" MinHeight="580" SizeChanged="OnWorkspaceSizeChanged"
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource Bg}" Foreground="{StaticResource Fg}"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
@@ -372,8 +372,8 @@
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock x:Name="PcName" FontFamily="{StaticResource Mono}" FontSize="19" Text="PC" />
-          <TextBlock x:Name="PcDetails" Style="{StaticResource Caption}" />
+          <TextBlock x:Name="PcName" TextTrimming="CharacterEllipsis" FontFamily="{StaticResource Mono}" FontSize="19" Text="PC" />
+          <TextBlock x:Name="PcDetails" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}" />
         </StackPanel>
         <WrapPanel Grid.Column="2" VerticalAlignment="Center">
           <Button x:Name="UpdateChip" Visibility="Collapsed" Click="OnUpdateClick" Margin="6,0,0,0" ToolTip="A newer Forge Setup is on GitHub">
@@ -443,17 +443,18 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="230" />
+        <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="*" />
-        <ColumnDefinition Width="310" />
+        <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
 
       <!-- Wizard rail -->
-      <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
+      <Border x:Name="RailPanel" Width="214" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0">
         <DockPanel>
           <TextBlock x:Name="VersionText" DockPanel.Dock="Bottom" Style="{StaticResource Caption}" Margin="18,12" />
           <Button x:Name="UninstallRailButton" DockPanel.Dock="Bottom" Content="Clean uninstall" Click="OnOpenUninstall" Style="{StaticResource GhostButton}"
                   HorizontalAlignment="Left" Margin="14,0,14,4" Padding="12,6" ToolTip="Uninstall a program and quarantine what it leaves behind for 14 days" />
+          <TextBlock DockPanel.Dock="Top" Text="SETUP STEPS" Style="{StaticResource Caption}" FontWeight="SemiBold" Margin="18,22,10,0" />
           <ItemsControl x:Name="StepRail" ItemTemplate="{StaticResource StepTemplate}" Margin="0,14,0,0" Focusable="False" />
         </DockPanel>
       </Border>
@@ -461,40 +462,60 @@
       <Grid Grid.Column="1" Margin="26,20,18,10">
 
         <!-- 1. Who it's for -->
-        <StackPanel x:Name="ModePanel">
-          <TextBlock Text="Who is this PC for?" Style="{StaticResource H1}" />
-          <TextBlock Style="{StaticResource Sub}" Margin="0,4,0,18"
-                     Text="This decides which apps are suggested and whether Windows settings can be changed. You can come back and switch." />
-          <UniformGrid Columns="2">
-            <RadioButton x:Name="BusinessCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="0,0,8,0" Checked="OnModeChecked">
+        <ScrollViewer x:Name="ModePanel" VerticalScrollBarVisibility="Auto" Focusable="False">
+          <StackPanel MaxWidth="890" Margin="2,10,8,12">
+            <TextBlock Text="01    /    PC PROFILE" FontFamily="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource Ember}" />
+            <TextBlock Text="Who is this PC for?" FontSize="32" Style="{StaticResource H1}" Margin="0,8,0,4" TextWrapping="Wrap" />
+            <TextBlock Style="{StaticResource Sub}" FontSize="14" Text="Choose a starting point. You can review each app and setting before anything runs." Margin="0,0,0,24" />
+            <UniformGrid Columns="2">
+              <RadioButton x:Name="BusinessCard" AutomationProperties.Name="Business PC" Style="{StaticResource ModeCard}" GroupName="mode" Margin="0,0,7,0" Checked="OnModeChecked">
+                <StackPanel>
+                  <Viewbox Height="92" Stretch="Uniform" HorizontalAlignment="Left">
+                    <Canvas Width="174" Height="92">
+                      <Ellipse Width="52" Height="52" Canvas.Left="78" Canvas.Top="7" Fill="#284E6B" />
+                      <Path Data="M0,80 H170 M9,80 V44 H36 V80 M36,80 V26 L69,11 V80 M69,80 V36 H99 V80 M99,80 V52 H127 V80" Stroke="#AACFE6" StrokeThickness="2" Fill="#172638" StrokeLineJoin="Round" />
+                      <Path Data="M17,53 h11 M17,62 h11 M17,71 h11 M45,32 h15 M45,43 h15 M45,54 h15 M45,65 h15 M76,45 h15 M76,56 h15 M76,67 h15 M106,61 h14 M106,71 h14" Stroke="{StaticResource Ember}" StrokeThickness="3" />
+                      <Path Data="M147,80 V60 M141,60 Q135,41 147,32 Q159,41 153,60 Z" Stroke="#AACFE6" StrokeThickness="2" />
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="Business PC" FontSize="20" FontWeight="SemiBold" Margin="0,13,0,4" />
+                  <TextBlock Style="{StaticResource Sub}" Text="Office apps and licence guidance. Keep Windows settings, OneDrive and Microsoft 365 under IT control." />
+                  <TextBlock Text="B    /    Work or school" Foreground="#ACD6F1" Margin="0,18,0,0" FontWeight="SemiBold" />
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="PersonalCard" AutomationProperties.Name="Personal PC" Style="{StaticResource ModeCard}" GroupName="mode" Margin="7,0,0,0" Checked="OnModeChecked">
+                <StackPanel>
+                  <Viewbox Height="92" Stretch="Uniform" HorizontalAlignment="Left">
+                    <Canvas Width="174" Height="92">
+                      <Ellipse Width="52" Height="52" Canvas.Left="91" Canvas.Top="6" Fill="#88492E" />
+                      <Path Data="M0,80 H170 M30,80 V49 L75,13 L120,49 V80 M22,55 L75,13 L128,55 M96,30 V19 H106 V38 M45,79 V54 H62 V79" Fill="#33241F" Stroke="{StaticResource Ember}" StrokeThickness="2" StrokeLineJoin="Round" />
+                      <Path Data="M76,53 H105 V70 H76 Z M90,53 V70 M76,61 H105 M69,36 H81" Stroke="#FFDA9D" StrokeThickness="2.5" />
+                      <Path Data="M147,80 V60 M139,64 L147,34 L155,64 Z M12,80 V66 M5,69 L12,49 L19,69 Z" Stroke="#9BCBB5" StrokeThickness="2" />
+                    </Canvas>
+                  </Viewbox>
+                  <TextBlock Text="Personal PC" FontSize="20" FontWeight="SemiBold" Margin="0,13,0,4" />
+                  <TextBlock Style="{StaticResource Sub}" Text="Everyday apps, games and creative tools. Choose privacy settings, review cleanup options and undo changes later." />
+                  <TextBlock Text="P    /    Home or gaming" Foreground="{StaticResource Ember}" Margin="0,18,0,0" FontWeight="SemiBold" />
+                </StackPanel>
+              </RadioButton>
+            </UniformGrid>
+            <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Margin="0,25,0,0" Padding="0,15,0,0">
               <StackPanel>
-                <Path Data="{StaticResource BuildingGeometry}" Stroke="{StaticResource Ember}" StrokeThickness="1.6" Width="30" Height="30"
-                      Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,14" StrokeLineJoin="Round" />
-                <TextBlock Text="Business PC" FontSize="17" FontWeight="SemiBold" />
-                <TextBlock Text="Forged for the IT bench" Style="{StaticResource Caption}" Foreground="{StaticResource Ember}" Margin="0,2,0,0" />
-                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
-                           Text="A company or school PC. Business apps, with a warning on any app a company must pay for. Windows settings, OneDrive and Microsoft 365 stay the way IT set them." />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press B" />
+                <TextBlock Text="Want to preview first?" FontWeight="SemiBold" />
+                <TextBlock Style="{StaticResource Sub}" Text="On Review and run, turn on Test mode to see the plan without installing apps or changing settings." Margin="0,4,0,0" />
               </StackPanel>
-            </RadioButton>
-            <RadioButton x:Name="PersonalCard" Style="{StaticResource ModeCard}" GroupName="mode" Margin="8,0,0,0" Checked="OnModeChecked">
-              <StackPanel>
-                <Path Data="{StaticResource HomeGeometry}" Stroke="{StaticResource Ember}" StrokeThickness="1.6" Width="30" Height="30"
-                      Stretch="Uniform" HorizontalAlignment="Left" Margin="0,0,0,14" StrokeLineJoin="Round" />
-                <TextBlock Text="Personal PC" FontSize="17" FontWeight="SemiBold" />
-                <TextBlock Text="Forged for your own rig" Style="{StaticResource Caption}" Foreground="{StaticResource Ember}" Margin="0,2,0,0" />
-                <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
-                           Text="Your own PC at home. Personal apps and games, plus privacy and cleanup settings. Every setting Forge changes can be undone exactly." />
-                <TextBlock Style="{StaticResource Caption}" Margin="0,12,0,0" Text="Press P" />
-              </StackPanel>
-            </RadioButton>
-          </UniformGrid>
-        </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
 
         <!-- 2. Apps -->
         <DockPanel x:Name="AppsPanel" Visibility="Collapsed">
           <StackPanel DockPanel.Dock="Top">
-            <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+            <DockPanel>
+              <CheckBox DockPanel.Dock="Right" x:Name="SelectedOnly" VerticalAlignment="Center" Content="Selected only"
+                        Checked="OnFilterChanged" Unchecked="OnFilterChanged" />
+              <TextBlock Text="Choose apps" Style="{StaticResource H1}" />
+            </DockPanel>
             <TextBlock x:Name="AppsCount" Style="{StaticResource Sub}" Margin="0,2,0,0" />
 
             <Grid Margin="0,8,0,6">
@@ -518,7 +539,7 @@
                   </Button.ContextMenu>
                 </Button>
               </StackPanel>
-              <TextBox x:Name="SearchBox" TextChanged="OnSearchChanged" />
+              <TextBox x:Name="SearchBox" AutomationProperties.Name="Search apps" TextChanged="OnSearchChanged" />
               <TextBlock Text="Search apps    / or Ctrl+F" IsHitTestVisible="False" Foreground="{StaticResource Dim}" Margin="10,0,0,0" VerticalAlignment="Center">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
@@ -555,12 +576,28 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </StackPanel>
+          <Grid>
           <ListBox x:Name="AppList" ItemTemplate="{StaticResource AppTemplate}" PreviewKeyDown="OnListKeyDown"
                    VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.IsVirtualizingWhenGrouping="True" VirtualizingPanel.ScrollUnit="Pixel">
             <ListBox.GroupStyle>
               <GroupStyle HeaderTemplate="{StaticResource GroupHeader}" />
             </ListBox.GroupStyle>
           </ListBox>
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding HasItems, ElementName=AppList}" Value="False">
+                    <Setter Property="Visibility" Value="Visible" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Text="No apps match these filters" FontSize="17" FontWeight="SemiBold" />
+            <Button Content="Clear filters" Click="OnResetFilters" HorizontalAlignment="Center" Margin="0,12,0,0" />
+          </StackPanel>
+          </Grid>
         </DockPanel>
 
         <!-- 3. Windows settings (personal mode only) -->
@@ -592,9 +629,9 @@
             <Border x:Name="BusinessNoTweaks" Visibility="Collapsed" VerticalAlignment="Top" Background="{StaticResource Panel}"
                     BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="20">
               <StackPanel>
-                <TextBlock Text="Nothing to change on a business PC" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Text="Your IT settings stay in place" FontSize="15" FontWeight="SemiBold" />
                 <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0"
-                           Text="Company PCs follow the policies their IT sets. Forge Setup doesn't debloat them, doesn't touch OneDrive or Microsoft 365, and doesn't change privacy settings. Press Enter to go on." />
+                           Text="Forge skips Windows settings and built-in app removal for business PCs. Press Enter to review your apps." />
               </StackPanel>
             </Border>
           </Grid>
@@ -707,7 +744,8 @@
         </DockPanel>
 
         <!-- 5. Done -->
-        <StackPanel x:Name="DonePanel" Visibility="Collapsed">
+        <ScrollViewer x:Name="DonePanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel>
           <Grid x:Name="DoneMedalGroup" HorizontalAlignment="Left" Margin="0,6,0,18">
             <Ellipse x:Name="DoneMedal" Width="72" Height="72" Fill="{StaticResource Molten}" Effect="{StaticResource EmberGlow}" />
             <Path x:Name="DoneMark" Data="M 0,9 L 7,16 L 22,0" Stroke="{StaticResource EmberFg}" StrokeThickness="3.2"
@@ -724,12 +762,13 @@
           <TextBlock x:Name="ExplorerNote" Style="{StaticResource Sub}" Margin="0,10,0,0" Visibility="Collapsed"
                      Text="Some settings show after you sign out and back in." />
         </StackPanel>
+        </ScrollViewer>
       </Grid>
 
       <!-- Activity log -->
-      <Border Grid.Column="2" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
+      <Border x:Name="ActivityPanel" Width="268" Grid.Column="2" Background="{StaticResource Rail}" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0">
         <DockPanel>
-          <TextBlock DockPanel.Dock="Top" Text="Activity" Style="{StaticResource Caption}" Margin="14,14,0,6" />
+          <TextBlock DockPanel.Dock="Top" Text="ACTIVITY LOG" FontWeight="SemiBold" Style="{StaticResource Caption}" Margin="14,14,0,6" />
           <ListBox x:Name="LogList" FontFamily="{StaticResource Mono}" FontSize="11.5" Foreground="#9AA1AB" Margin="4,0,0,8"
                    Focusable="False" VirtualizingPanel.ScrollUnit="Pixel">
             <ListBox.ItemContainerStyle>
@@ -759,9 +798,11 @@
       <DockPanel>
         <Button x:Name="BackButton" DockPanel.Dock="Left" Style="{StaticResource GhostButton}" Content="Back" Click="OnBack" />
         <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="Next" Click="OnNext" />
+        <Button x:Name="LogToggle" DockPanel.Dock="Right" Content="Hide activity" Click="OnToggleActivity"
+                Style="{StaticResource GhostButton}" Padding="10,5" Margin="0,0,10,0" FontSize="12" />
         <Button x:Name="SoundButton" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Sound on" Click="OnSoundClick"
                 Padding="10,5" Margin="0,0,10,0" FontSize="12" ToolTip="The anvil ring when a run is forged" />
-        <TextBlock x:Name="KeysHint" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0" />
+        <TextBlock x:Name="KeysHint" TextTrimming="CharacterEllipsis" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="16,0" />
       </DockPanel>
     </Border>
     <!-- Sparks fly here, above everything, never catching clicks -->

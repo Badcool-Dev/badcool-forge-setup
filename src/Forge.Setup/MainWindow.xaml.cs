@@ -84,8 +84,34 @@ public partial class MainWindow : Window
     /// <summary>Finishes when start-up checks are done (catalog, winget, installed apps).</summary>
     internal Task Ready { get; private set; } = Task.CompletedTask;
 
+    private bool? showActivity;
+
+    private void OnWorkspaceSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (IsLoaded)
+        {
+            LayoutWorkspace();
+        }
+    }
+
+    private void OnToggleActivity(object sender, RoutedEventArgs e)
+    {
+        showActivity = ActivityPanel.Visibility != Visibility.Visible;
+        LayoutWorkspace();
+    }
+
+    private void LayoutWorkspace()
+    {
+        var visible = showActivity ?? ActualWidth >= 1150;
+        ActivityPanel.Visibility = Vis(visible);
+        RailPanel.Visibility = Vis(ActualWidth >= (visible ? 1080 : 920));
+        LogToggle.Content = visible ? "Hide activity" : "Show activity";
+        KeysHint.Visibility = Vis(ActualWidth >= 1030);
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        LayoutWorkspace();
         Ready = StartAsync();
         if (App.SelfCheckFolder is { } folder)
         {
@@ -350,11 +376,19 @@ public partial class MainWindow : Window
         appsView = CollectionViewSource.GetDefaultView(apps);
         appsView.GroupDescriptions.Clear();
         appsView.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AppItem.Category)));
-        appsView.Filter = o => o is AppItem a && a.Matches(SearchBox.Text.Trim()) && (category == AllCategories || a.Category == category);
+        SelectedOnly.IsChecked = false;
+        category = AllCategories;
+        appsView.Filter = o => o is AppItem a && (SelectedOnly.IsChecked != true || a.IsChecked)
+            && a.Matches(SearchBox.Text.Trim()) && (category == AllCategories || a.Category == category);
+        if (appsView is ICollectionViewLiveShaping { CanChangeLiveFiltering: true } view)
+        {
+            view.LiveFilteringProperties.Clear();
+            view.LiveFilteringProperties.Add(nameof(AppItem.IsChecked));
+            view.IsLiveFiltering = true;
+        }
         AppList.ItemsSource = appsView;
 
         chips.Clear();
-        category = AllCategories;
         chips.Add(new CategoryChip(AllCategories) { IsChecked = true });
         foreach (var c in apps.Select(a => a.Category).Distinct())
         {
@@ -412,6 +446,16 @@ public partial class MainWindow : Window
     }
 
     // ---------------------------------------------------------------- apps
+
+    private void OnFilterChanged(object sender, RoutedEventArgs e) => appsView?.Refresh();
+
+    private void OnResetFilters(object sender, RoutedEventArgs e)
+    {
+        SelectedOnly.IsChecked = false;
+        SearchBox.Clear();
+        SelectCategory(AllCategories);
+        SearchBox.Focus();
+    }
 
     private void OnSearchChanged(object sender, TextChangedEventArgs e)
     {
@@ -1110,6 +1154,7 @@ public partial class MainWindow : Window
         UpdateChip.IsEnabled = !running;
         BackButton.IsEnabled = !running && step > ModeStep && step != DoneStep;
         var appsInPlan = plan.Any(p => p.Item.Kind is PlanItem.App or PlanItem.Upgrade);
+        UninstallRailButton.IsEnabled = !running;
         NextButton.IsEnabled = step switch
         {
             ModeStep => mode is not null,
@@ -1121,6 +1166,9 @@ public partial class MainWindow : Window
             RunStep when running => "Stop",
             RunStep => testMode ? "Test run" : "Forge it",
             DoneStep => "Close",
+            ModeStep => "Choose apps  →",
+            AppsStep => "Windows settings  →",
+            SettingsStep => "Review plan  →",
             _ => "Next",
         };
     }
